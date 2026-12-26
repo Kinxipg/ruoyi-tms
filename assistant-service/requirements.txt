@@ -1,0 +1,26 @@
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+PyYAML>=6.0
+httpx>=0.27
+python-dotenv>=1.0
+pytest>=8.0
+# M1 多轮会话：状态图 + 会话状态持久化（Postgres，降级 sqlite）
+langgraph>=1.0,<2.0
+langgraph-checkpoint>=4.0
+langgraph-checkpoint-postgres>=3.2
+psycopg[binary,pool]>=3.2
+# M2 MCP 工具化：form_fill_mcp/server.py 依赖官方 python SDK。
+# 按 2025-11-25 语义实现（存在 initialize 握手），对 Claude Desktop 等外部宿主兼容性最好；
+# 2026-07-28 规范改为无状态 + server/discover + MRTR，升级前需同步改 tools/list 与测试，见 docs/agent-upgrade-delivery.md。
+mcp>=1.30
+
+# M5 OCR：multipart 上传 + 图片解码（识别引擎本体在 requirements-ocr.txt，可按需不装）
+python-multipart>=0.0.9
+Pillow>=10.0
+langchain-core>=0.3
+langchain-mcp-adapters>=0.3.2
+opentelemetry-sdk>=1.28
+opentelemetry-exporter-otlp-proto-http>=1.28
+langfuse>=3.0
+deepeval>=4.3

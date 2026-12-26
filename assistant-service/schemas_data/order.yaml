@@ -1,0 +1,182 @@
+formKey: order
+title: 订单信息
+routePath: /tms/order
+keywords:
+  - 订单
+  - 客户
+  - 联系人
+  - 发货
+  - 收货
+  - 地址
+  - 起运地
+  - 目的地
+  - 托运
+  - 货物
+  - 明细
+  - 发货地址
+  - 收货地址
+fields:
+  - prop: orderNo
+    label: 订单号
+    type: text
+    fillable: false
+    hint: 留空由系统按 TMS+时间+序列 自动生成，AI 不生成单号
+
+  - prop: sourceType
+    label: 来源类型
+    type: select
+    fillable: false
+    enum: ["0", "1", "2"]
+    hint: 来源类型由创建渠道自动判定，AI 不修改
+
+  - prop: customerName
+    label: 客户名称
+    type: text
+    required: true
+    aliases: [settleCustomerName]
+    hint: 结算客户/客户公司全称，2~100 字
+    maxLen: 100
+
+  - prop: contactPerson
+    label: 联系人
+    type: text
+    hint: 客户方联系人姓名
+    maxLen: 30
+
+  - prop: contactPhone
+    label: 联系电话
+    type: phone
+    sensitive: true
+    hint: 11 位手机号或联系电话
+
+  # PRD 4.2.2 必填：原始地址（粘贴原文），同时拆出不含省市区前缀的装货详细地址 shipAddress
+  - prop: rawAddress
+    label: 原始地址
+    type: textarea
+    required: true
+    aliases: [shipAddressText]
+    hint: 粘贴完整发货原始地址（含省市区与街道门牌）；只给城市未给街道门牌时会追问
+    maxLen: 200
+
+  - prop: shipProvince
+    label: 出发省
+    type: datasource
+    provider: region:province
+    hint: 出发省份，说「浙江」或「浙江省」即可
+
+  - prop: shipCity
+    label: 出发市
+    type: datasource
+    provider: region:city
+    parent: shipProvince
+    hint: 出发城市，说「宁波」或「宁波市」即可
+
+  - prop: shipDistrict
+    label: 出发区/县
+    type: datasource
+    provider: region:district
+    parent: shipCity
+    hint: 出发区县，说「北仑」或「北仑区」即可
+
+  - prop: shipAddress
+    label: 装货详细地址
+    type: textarea
+    aliases: [装货地址]
+    hint: 不含省市区前缀的装货街道门牌地址；缺省可由原始地址自动拆出
+    maxLen: 120
+
+  - prop: recvProvince
+    label: 目的省
+    type: datasource
+    provider: region:province
+    required: true
+    hint: 收货省份，说「江苏」或「江苏省」即可
+
+  - prop: recvCity
+    label: 目的市
+    type: datasource
+    provider: region:city
+    parent: recvProvince
+    required: true
+    hint: 收货城市，说「苏州」或「苏州市」即可
+
+  - prop: recvDistrict
+    label: 目的区/县
+    type: datasource
+    provider: region:district
+    parent: recvCity
+    hint: 收货区县，说「工业园区」即可
+
+  - prop: recvAddress
+    label: 卸货详细地址
+    type: textarea
+    aliases: [收货详细地址]
+    hint: 收货详细地址（街道门牌）；给了完整收货地址会自动填入
+    maxLen: 120
+
+  - prop: costDept
+    label: 费用承担部门
+    type: select
+    enum: [销售, 研发, 项目]
+    aliases: [costDepartment]
+    hint: 费用承担部门静态枚举：销售 / 研发 / 项目
+    maxLen: 64
+
+  - prop: remark
+    label: 备注
+    type: textarea
+    hint: 订单补充说明
+    maxLen: 200
+
+  # FR15 明细行：多行拆分、包装口语映射字典、单位字典（公斤→千克）
+  - prop: orderDetailList
+    label: 货物明细
+    type: array
+    required: true
+    aliases: [orderDetails, details]
+    hint: 一行一个货品，货品名称与计划数量必填；包装默认散装、单位默认吨（用户指定优先）
+    items:
+      - prop: materialCode
+        label: 物料编码
+        type: text
+        maxLen: 32
+      - prop: goodsName
+        label: 货品名称
+        type: text
+        required: true
+        aliases: [materialName]
+        maxLen: 64
+      - prop: packageType
+        label: 包装方式
+        type: dict
+        dictType: tms_package_type
+        required: true
+        aliases: [packMethod]
+        defaultValue: 散装
+        enum:
+          - 吨桶
+          - 打托
+          - 袋装
+          - 木箱
+          - 纸箱
+          - 散装
+        maxLen: 32
+      - prop: planQty
+        label: 计划数量
+        type: number
+        required: true
+      - prop: unit
+        label: 单位
+        type: dict
+        dictType: tms_carry_unit
+        required: true
+        defaultValue: 吨
+        enum:
+          - 吨
+          - 千克
+          - 桶
+          - 件
+          - 箱
+          - 个
+          - 袋
+        maxLen: 16

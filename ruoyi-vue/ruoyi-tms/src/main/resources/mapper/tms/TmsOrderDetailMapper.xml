@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsOrderDetailMapper">
+
+    <resultMap type="TmsOrderDetail" id="TmsOrderDetailResult">
+        <id     property="detailId"      column="detail_id"      />
+        <result property="orderId"       column="order_id"       />
+        <result property="materialCode"  column="material_code"  />
+        <result property="goodsName"     column="goods_name"     />
+        <result property="packageType"   column="package_type"   />
+        <result property="planQty"       column="plan_qty"       />
+        <result property="dispatchedQty" column="dispatched_qty" />
+        <result property="unit"          column="unit"           />
+        <result property="remark"        column="remark"         />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="orderNo"       column="order_no"       />
+        <result property="remainQty"     column="remain_qty"     />
+    </resultMap>
+
+    <sql id="selectDetailVo">
+        select d.detail_id, d.order_id, d.material_code, d.goods_name, d.package_type, d.plan_qty, d.dispatched_qty,
+               d.unit, d.remark, d.create_time, d.update_time, o.order_no,
+               d.plan_qty - d.dispatched_qty as remain_qty
+        from tms_order_detail d
+        left join tms_order o on o.order_id = d.order_id
+    </sql>
+
+    <select id="selectDetailList" parameterType="TmsOrderDetail" resultMap="TmsOrderDetailResult">
+        <include refid="selectDetailVo"/>
+        <where>
+            <if test="orderId != null"> and d.order_id = #{orderId}</if>
+            <if test="goodsName != null and goodsName != ''"> and d.goods_name like concat('%', #{goodsName}, '%')</if>
+            <if test="packageType != null and packageType != ''"> and d.package_type = #{packageType}</if>
+        </where>
+        order by d.order_id asc, d.detail_id asc
+    </select>
+
+    <select id="selectDetailById" parameterType="Long" resultMap="TmsOrderDetailResult">
+        <include refid="selectDetailVo"/>
+        where d.detail_id = #{detailId}
+    </select>
+
+    <select id="selectDetailListByIds" resultMap="TmsOrderDetailResult">
+        <include refid="selectDetailVo"/>
+        where d.detail_id in
+        <foreach collection="detailIds" item="detailId" open="(" separator="," close=")">
+            #{detailId}
+        </foreach>
+    </select>
+
+    <select id="countDispatchedDetailByOrderId" parameterType="Long" resultType="int">
+        select count(1) from tms_order_detail where order_id = #{orderId} and dispatched_qty &gt; 0
+    </select>
+
+    <insert id="insertDetail" parameterType="TmsOrderDetail" useGeneratedKeys="true" keyProperty="detailId">
+        insert into tms_order_detail (
+            <if test="orderId != null">order_id,</if>
+            <if test="materialCode != null">material_code,</if>
+            <if test="goodsName != null and goodsName != ''">goods_name,</if>
+            <if test="packageType != null">package_type,</if>
+            <if test="planQty != null">plan_qty,</if>
+            <if test="dispatchedQty != null">dispatched_qty,</if>
+            <if test="unit != null">unit,</if>
+            <if test="remark != null">remark,</if>
+            create_by, create_time
+        )values(
+            <if test="orderId != null">#{orderId},</if>
+            <if test="materialCode != null">#{materialCode},</if>
+            <if test="goodsName != null and goodsName != ''">#{goodsName},</if>
+            <if test="packageType != null">#{packageType},</if>
+            <if test="planQty != null">#{planQty},</if>
+            <if test="dispatchedQty != null">#{dispatchedQty},</if>
+            <if test="unit != null">#{unit},</if>
+            <if test="remark != null">#{remark},</if>
+            #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateDetail" parameterType="TmsOrderDetail">
+        update tms_order_detail
+        <set>
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="goodsName != null and goodsName != ''">goods_name = #{goodsName},</if>
+            <if test="packageType != null">package_type = #{packageType},</if>
+            <if test="planQty != null">plan_qty = #{planQty},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where detail_id = #{detailId}
+    </update>
+
+    <delete id="deleteDetailById" parameterType="Long">
+        delete from tms_order_detail where detail_id = #{detailId}
+    </delete>
+
+    <delete id="deleteDetailByOrderIds" parameterType="Long">
+        delete from tms_order_detail where order_id in
+        <foreach collection="array" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </delete>
+
+    <!-- 并发安全的配载累加：剩余量不足时影响行数为 0 -->
+    <update id="increaseDispatchedQty">
+        update tms_order_detail
+        set dispatched_qty = dispatched_qty + #{qty}, update_time = sysdate()
+        where detail_id = #{detailId}
+          and dispatched_qty + #{qty} &lt;= plan_qty
+        <if test="orderId != null"> and order_id = #{orderId}</if>
+    </update>
+
+    <update id="decreaseDispatchedQty">
+        update tms_order_detail
+        set dispatched_qty = greatest(dispatched_qty - #{qty}, 0), update_time = sysdate()
+        where detail_id = #{detailId}
+    </update>
+
+</mapper>

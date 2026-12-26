@@ -1,0 +1,14 @@
+# OCR 通道依赖（M5）——可选安装：装不上就退回"手工录入"，主链路不受影响。
+#
+# 本机实测（2026-12）：默认 PyPI 源在这里容易超时，镜像一次成功。安装命令：
+#     pip install -r requirements-ocr.txt -i https://pypi.tuna.tsinghua.edu.cn/simple --no-cache-dir
+#
+# 模型随包自带（site-packages/rapidocr/models/：PP-OCRv6_det_small / ch_ppocr_mobile_v2.0_cls /
+# PP-OCRv6_rec_small），**运行期不需要联网**，所以"拔网线演示 OCR"是成立的。
+# 代价：首次 import 建引擎约 3s，单张图推理约 1s（CPU / onnxruntime）。
+rapidocr>=3.10.1
+onnxruntime>=1.17
+
+# PaddleOCR PP-OCRv4 主本地引擎（Roadmap P4 准确率≥90% 基准），识别失败时自动回退 RapidOCR
+paddlepaddle>=3.0
+paddleocr>=3.5

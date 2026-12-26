@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsShipmentMapper">
+
+    <resultMap type="TmsShipment" id="TmsShipmentResult">
+        <id     property="shipmentId"      column="shipment_id"       />
+        <result property="shipmentNo"      column="shipment_no"       />
+        <result property="carrierId"       column="carrier_id"        />
+        <result property="transportType"   column="transport_type"    />
+        <result property="planShipQty"     column="plan_ship_qty"     />
+        <result property="planTotalWeight" column="plan_total_weight" />
+        <result property="driverId"        column="driver_id"         />
+        <result property="driverName"      column="driver_name"       />
+        <result property="driverPhone"     column="driver_phone"      />
+        <result property="driverIdCard"    column="driver_id_card"    />
+        <result property="driverLicenseNo" column="driver_license_no" />
+        <result property="vehicleId"       column="vehicle_id"        />
+        <result property="plateNo"         column="plate_no"          />
+        <result property="vehicleType"     column="vehicle_type"      />
+        <result property="shipTime"        column="ship_time"         />
+        <result property="signQty"         column="sign_qty"          />
+        <result property="signTime"        column="sign_time"         />
+        <result property="status"          column="status"            />
+        <result property="companyPodNo"    column="company_pod_no"    />
+        <result property="pickupPhoto"     column="pickup_photo"      />
+        <result property="delFlag"         column="del_flag"          />
+        <result property="createBy"        column="create_by"         />
+        <result property="createTime"      column="create_time"       />
+        <result property="updateBy"        column="update_by"         />
+        <result property="updateTime"      column="update_time"       />
+        <result property="remark"          column="remark"            />
+        <result property="carrierName"     column="carrier_name"      />
+        <result property="auditStatus"     column="audit_status"      />
+    </resultMap>
+
+    <sql id="selectShipmentVo">
+        select s.shipment_id, s.shipment_no, s.carrier_id, s.transport_type, s.plan_ship_qty, s.plan_total_weight,
+               s.driver_id, s.driver_name, s.driver_phone, s.driver_id_card, s.driver_license_no,
+               s.vehicle_id, s.plate_no, s.vehicle_type, s.ship_time, s.sign_qty, s.sign_time,
+               s.status, s.company_pod_no, s.pickup_photo, s.del_flag, s.create_by, s.create_time, s.update_by, s.update_time, s.remark,
+               c.carrier_name as carrier_name,
+               (select p.audit_status from tms_pod_record p where p.shipment_id = s.shipment_id and p.del_flag = '0' limit 1) as audit_status
+        from tms_shipment s
+        left join tms_carrier c on c.carrier_id = s.carrier_id
+        left join sys_user u on u.user_name = s.create_by
+    </sql>
+
+    <select id="selectShipmentList" parameterType="TmsShipment" resultMap="TmsShipmentResult">
+        <include refid="selectShipmentVo"/>
+        <where>
+            s.del_flag = '0'
+            <if test="shipmentId != null"> and s.shipment_id = #{shipmentId}</if>
+            <if test="shipmentNo != null and shipmentNo != ''"> and s.shipment_no like concat('%', #{shipmentNo}, '%')</if>
+            <if test="carrierId != null"> and s.carrier_id = #{carrierId}</if>
+            <if test="status != null and status != ''"> and s.status = #{status}</if>
+            <if test="transportType != null and transportType != ''"> and s.transport_type = #{transportType}</if>
+            <if test="driverName != null and driverName != ''"> and s.driver_name like concat('%', #{driverName}, '%')</if>
+            <if test="plateNo != null and plateNo != ''"> and s.plate_no like concat('%', #{plateNo}, '%')</if>
+            <if test="driverId != null"> and s.driver_id = #{driverId}</if>
+            <if test="vehicleId != null"> and s.vehicle_id = #{vehicleId}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                and date_format(s.create_time,'%y%m%d') &gt;= date_format(#{params.beginTime},'%y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                and date_format(s.create_time,'%y%m%d') &lt;= date_format(#{params.endTime},'%y%m%d')
+            </if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        order by s.shipment_id desc
+    </select>
+
+    <select id="selectShipmentById" parameterType="Long" resultMap="TmsShipmentResult">
+        <include refid="selectShipmentVo"/>
+        where s.shipment_id = #{shipmentId}
+    </select>
+
+    <select id="selectCarrierIdByShipmentId" parameterType="Long" resultType="long">
+        select carrier_id from tms_shipment where shipment_id = #{shipmentId} and del_flag = '0'
+    </select>
+
+    <select id="countShipmentByCarrierId" parameterType="Long" resultType="int">
+        select count(1) from tms_shipment where carrier_id = #{carrierId} and del_flag = '0'
+    </select>
+
+    <insert id="insertShipment" parameterType="TmsShipment" useGeneratedKeys="true" keyProperty="shipmentId">
+        insert into tms_shipment (
+            <if test="shipmentNo != null and shipmentNo != ''">shipment_no,</if>
+            <if test="carrierId != null">carrier_id,</if>
+            <if test="transportType != null">transport_type,</if>
+            <if test="planShipQty != null">plan_ship_qty,</if>
+            <if test="planTotalWeight != null">plan_total_weight,</if>
+            <if test="driverId != null">driver_id,</if>
+            <if test="driverName != null">driver_name,</if>
+            <if test="driverPhone != null">driver_phone,</if>
+            <if test="driverIdCard != null">driver_id_card,</if>
+            <if test="driverLicenseNo != null">driver_license_no,</if>
+            <if test="vehicleId != null">vehicle_id,</if>
+            <if test="plateNo != null">plate_no,</if>
+            <if test="vehicleType != null">vehicle_type,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+            create_by, create_time
+        )values(
+            <if test="shipmentNo != null and shipmentNo != ''">#{shipmentNo},</if>
+            <if test="carrierId != null">#{carrierId},</if>
+            <if test="transportType != null">#{transportType},</if>
+            <if test="planShipQty != null">#{planShipQty},</if>
+            <if test="planTotalWeight != null">#{planTotalWeight},</if>
+            <if test="driverId != null">#{driverId},</if>
+            <if test="driverName != null">#{driverName},</if>
+            <if test="driverPhone != null">#{driverPhone},</if>
+            <if test="driverIdCard != null">#{driverIdCard},</if>
+            <if test="driverLicenseNo != null">#{driverLicenseNo},</if>
+            <if test="vehicleId != null">#{vehicleId},</if>
+            <if test="plateNo != null">#{plateNo},</if>
+            <if test="vehicleType != null">#{vehicleType},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            #{createBy}, sysdate()
+        )
+    </insert>
+
+    <!--
+        管理端修改运单：只允许改 运输方式 / 计划总重量 / 备注。
+        carrier_id(归属)、plan_ship_qty(由配载行求和得出)、driver_* / vehicle_* / plate_no / vehicle_type(派车快照)、
+        status / company_pod_no / pickup_photo(状态机字段) 一律不出现在 SQL 中：
+        即使调用方误传整对象，脏字段也写不进库。
+    -->
+    <update id="updateShipment" parameterType="TmsShipment">
+        update tms_shipment
+        <set>
+            <if test="transportType != null">transport_type = #{transportType},</if>
+            <if test="planTotalWeight != null">plan_total_weight = #{planTotalWeight},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where shipment_id = #{shipmentId} and status = '20' and del_flag = '0'
+    </update>
+
+    <!-- 派车：只写司机/车辆快照，带 status = '20' 前置条件，避免把快照写进已提货运单 -->
+    <update id="updateAssignInfo" parameterType="TmsShipment">
+        update tms_shipment
+        set driver_id = #{driverId}, driver_name = #{driverName}, driver_phone = #{driverPhone},
+            driver_id_card = #{driverIdCard}, driver_license_no = #{driverLicenseNo},
+            vehicle_id = #{vehicleId}, plate_no = #{plateNo}, vehicle_type = #{vehicleType},
+            update_by = #{updateBy}, update_time = sysdate()
+        where shipment_id = #{shipmentId} and status = '20' and del_flag = '0'
+    </update>
+
+    <!-- 状态机：20 -> 30（一条 SQL 原子完成状态 + 提货时间 + 磅单号 + 提货照片；后两者非空才覆盖） -->
+    <update id="updateToTransporting">
+        update tms_shipment
+        set status = '30', ship_time = #{shipTime},
+            company_pod_no = ifnull(nullif(#{companyPodNo}, ''), company_pod_no),
+            pickup_photo = ifnull(nullif(#{pickupPhoto}, ''), pickup_photo),
+            plan_total_weight = if(#{planShipQty} is not null and (plan_total_weight = plan_ship_qty or plan_total_weight is null or plan_total_weight = 0), #{planShipQty}, plan_total_weight),
+            plan_ship_qty = ifnull(#{planShipQty}, plan_ship_qty),
+            update_by = #{updateBy}, update_time = sysdate()
+        where shipment_id = #{shipmentId} and status = '20' and del_flag = '0'
+    </update>
+
+    <!-- 状态机：30 -> 40（带条件，磅单审核通过时写入签收数量与签收时间） -->
+    <update id="updateToSigned">
+        update tms_shipment
+        set status = '40', sign_qty = #{signQty}, sign_time = #{signTime},
+            company_pod_no = ifnull(#{companyPodNo}, company_pod_no), update_time = sysdate()
+        where shipment_id = #{shipmentId} and status = '30' and del_flag = '0'
+    </update>
+
+    <update id="updateStatus">
+        update tms_shipment
+        set status = #{toStatus}, update_by = #{updateBy}, update_time = sysdate()
+        where shipment_id = #{shipmentId} and status = #{fromStatus} and del_flag = '0'
+    </update>
+
+    <!--
+        逻辑删除：带 status = '20' 与 del_flag = '0' 前置条件。
+        校验与落库之间若发生提货，这里的 where 会命中 0 行，Service 据此整单回滚，
+        避免"刚被提货的运单被删掉、已配载数量被错误回退、同批货可再次配载"。
+    -->
+    <update id="deleteShipmentByIds" parameterType="Long">
+        update tms_shipment set del_flag = '2', update_time = sysdate()
+        where status = '20' and del_flag = '0' and shipment_id in
+        <foreach collection="array" item="shipmentId" open="(" separator="," close=")">
+            #{shipmentId}
+        </foreach>
+    </update>
+
+</mapper>

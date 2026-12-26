@@ -1,0 +1,27 @@
+{
+  "digest": "54bba4dc4db7",
+  "forms": {
+    "driver": "dd04bde57537",
+    "order": "9c2c8af5f466",
+    "shipment": "82b916a7a40f",
+    "vehicle": "002b389e45fe"
+  },
+  "verifiedAt": "2026-12-23 02:45:05",
+  "metrics": {
+    "cases": 224,
+    "single_cases": 194,
+    "accuracy": 1.0,
+    "recall": 1.0,
+    "mis_fill": 0,
+    "reject": 1.0,
+    "guard": 1.0,
+    "guard_total": 30,
+    "guard_ok": 30,
+    "session": 1.0,
+    "session_done": 30,
+    "session_total": 30,
+    "degrade_rate": 0.0,
+    "p95_ms": 7.57
+  },
+  "note": "由 python tools/eval_gate.py --update-baseline 在指标全部达标时自动写入；不要手改。"
+}

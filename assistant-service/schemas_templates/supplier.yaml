@@ -1,0 +1,67 @@
+# 供应商信息表单 schema（阶段二 v2 P0 演示：新表单零代码接入）
+#
+# 用法：管理端「TMS 运输管理 → 表单Schema → 新增」把本文件内容粘进去 → 发布，
+#       侧车会在一个轮询周期内（默认 30s）自动生效，不需要改 Python 代码、不需要重启。
+#
+# 注意：本文件放在 schemas_templates/ 而不是 schemas_data/，是为了让「零代码上线」
+#      的演示真实可信——schemas_data/ 是出厂兜底目录，放进去就不需要走数据库了。
+formKey: supplier
+title: 供应商信息
+routePath: /tms/supplier
+keywords:
+  - 供应商
+  - 供货商
+  - 供货方
+fields:
+  - prop: supplierName
+    label: 供应商名称
+    type: text
+    required: true
+    hint: 公司全称
+    maxLen: 100
+  - prop: supplierCode
+    label: 供应商编码
+    type: text
+    fillable: false
+    hint: 由系统生成，不参与识别
+  - prop: contactPerson
+    label: 联系人
+    type: text
+    hint: 对接人姓名
+    maxLen: 32
+  - prop: contactPhone
+    label: 联系电话
+    type: phone
+    sensitive: true
+    maxLen: 11
+  - prop: settleType
+    label: 结算方式
+    type: select
+    enum:
+      - 月结
+      - 半月结
+      - 现结
+  - prop: taxRate
+    label: 税率(%)
+    type: number
+  - prop: invoiceType
+    label: 票种
+    type: text
+    hint: 增值税专用发票 / 普通发票
+    maxLen: 32
+  - prop: address
+    label: 地址
+    type: textarea
+    hint: 详细地址
+    maxLen: 200
+  - prop: status
+    label: 状态
+    type: select
+    enum:
+      - "0"
+      - "1"
+  - prop: remark
+    label: 备注
+    type: textarea
+    fillable: false
+    maxLen: 500

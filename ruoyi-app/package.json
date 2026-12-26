@@ -1,0 +1,48 @@
+{
+  "name": "ruoyi-tms-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TMS 承运商移动端（uni-app）",
+  "scripts": {
+    "dev:h5": "cross-env NODE_ENV=development UNI_PLATFORM=h5 vue-cli-service uni-serve",
+    "build:h5": "cross-env NODE_ENV=production UNI_PLATFORM=h5 vue-cli-service uni-build",
+    "dev:mp-weixin": "cross-env NODE_ENV=development UNI_PLATFORM=mp-weixin vue-cli-service uni-build --watch",
+    "build:mp-weixin": "cross-env NODE_ENV=production UNI_PLATFORM=mp-weixin vue-cli-service uni-build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "2.0.2-5030320261023001",
+    "@dcloudio/uni-h5": "2.0.2-5030320261023001",
+    "@dcloudio/uni-i18n": "2.0.2-5030320261023001",
+    "core-js": "^3.33.0",
+    "regenerator-runtime": "^0.12.1",
+    "vue": "^2.6.14",
+    "vuex": "^3.6.2"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-cli-i18n": "2.0.2-5030320261023001",
+    "@dcloudio/uni-cli-shared": "2.0.2-5030320261023001",
+    "@dcloudio/uni-helper-json": "^1.0.13",
+    "@dcloudio/uni-migration": "^2.0.2-5030320261023001",
+    "@dcloudio/uni-mp-weixin": "^2.0.2-5030320261023001",
+    "@dcloudio/uni-template-compiler": "2.0.2-5030320261023001",
+    "@dcloudio/vue-cli-plugin-hbuilderx": "^2.0.2-5030320261023001",
+    "@dcloudio/vue-cli-plugin-uni": "2.0.2-5030320261023001",
+    "@dcloudio/vue-cli-plugin-uni-optimize": "^2.0.2-5030320261023001",
+    "@dcloudio/webpack-uni-mp-loader": "^2.0.2-5030320261023001",
+    "@dcloudio/webpack-uni-pages-loader": "^2.0.2-5030320261023001",
+    "@vue/babel-preset-app": "^4.5.19",
+    "@vue/cli-plugin-babel": "~4.5.19",
+    "@vue/cli-service": "~4.5.19",
+    "cross-env": "^7.0.3",
+    "postcss-comment": "^2.0.0",
+    "sass": "^1.32.13",
+    "sass-loader": "^10.1.1",
+    "vue-template-compiler": "^2.6.14"
+  },
+  "browserslist": [
+    "Android >= 4.4",
+    "ios >= 9",
+    "last 3 versions",
+    "not dead"
+  ]
+}

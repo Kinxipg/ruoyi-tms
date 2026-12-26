@@ -1,0 +1,42 @@
+# 运单（配载建单）schema（管理端 tms/shipment/create 页）
+# FR16 样本：运输类型走 sys_dict 字典，AI 只说人话（整车/零担），值由字典翻译成 code。
+formKey: shipment
+title: 运单信息
+routePath: /tms/shipment/create
+keywords:
+  - 运单
+  - 派车
+  - 调度
+  - 装车
+  - 承运商
+  - 运输类型
+  - 配载
+fields:
+  - prop: carrierId
+    label: 承运商
+    type: datasource
+    provider: carrier
+    required: true
+    hint: 说承运商名称即可（如「顺丰」），系统按名称检索后回填承运商主键
+
+  - prop: transportType
+    label: 运输类型
+    type: dict
+    dictType: tms_transport_type
+    # 候选值写在这里只用于「从人话里认词」，真正落库的值仍由 lookup 按 dictType 查 sys_dict_data
+    enum:
+      - 整车
+      - 零担
+      - 拼车
+    required: true
+    hint: 说整车/零担/拼车，系统按字典翻译成字典值
+
+  - prop: planTotalWeight
+    label: 计划总重量
+    type: number
+    hint: 单位吨，只填数字
+
+  - prop: remark
+    label: 备注
+    type: textarea
+    maxLen: 200

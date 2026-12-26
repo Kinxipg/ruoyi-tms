@@ -1,0 +1,44 @@
+# 集群内压测 Job：并发请求 /captchaImage（验证码图片生成是 CPU 型接口）
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-test
+  namespace: ruoyi-demo
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app: load-test
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load-test
+          image: alpine:3.20
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "[load-test] start $(date '+%F %T')"
+              URL=http://ruoyi-admin:8080/captchaImage
+              END=$(( $(date +%s) + 180 ))
+              ROUND=0
+              while [ $(date +%s) -lt $END ]; do
+                ROUND=$((ROUND+1))
+                for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+                  wget -q -O /dev/null "$URL" &
+                done
+                wait
+                if [ $((ROUND % 20)) -eq 0 ]; then
+                  echo "[load-test] round=$ROUND $(date '+%F %T')"
+                fi
+              done
+              echo "[load-test] done $(date '+%F %T')"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi

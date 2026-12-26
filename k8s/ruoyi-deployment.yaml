@@ -1,0 +1,96 @@
+# ruoyi-admin 后端：2 副本，探针、资源配额与环境变量覆盖
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ruoyi-admin
+  namespace: ruoyi-demo
+  labels:
+    app: ruoyi-admin
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: ruoyi-admin
+  template:
+    metadata:
+      labels:
+        app: ruoyi-admin
+    spec:
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: ruoyi-admin
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: ruoyi-admin
+          image: ruoyi-admin:1.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: ruoyi-config
+          env:
+            - name: TMS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ruoyi-secret
+                  key: TMS_DB_PASSWORD
+            - name: TMS_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ruoyi-secret
+                  key: TMS_JWT_SECRET
+            - name: JAVA_OPTS
+              value: "-Djava.awt.headless=true -Duser.timezone=Asia/Shanghai -Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /captchaImage
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /captchaImage
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /captchaImage
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: upload-path
+              mountPath: /home/ruoyi/uploadPath
+            - name: logs
+              mountPath: /home/ruoyi/logs
+      volumes:
+        - name: upload-path
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}

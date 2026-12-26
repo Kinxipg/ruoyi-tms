@@ -1,0 +1,99 @@
+# 驾驶员档案表单 schema（管理端 tms/driver 新增/编辑弹窗）
+# 新增表单只需再加一份 YAML，抽取与校验代码零改动。
+formKey: driver
+title: 驾驶员信息
+routePath: /tms/driver
+keywords:
+  - 驾驶员
+  - 司机
+  - 驾驶证
+  - 准驾车型
+  - 准驾
+  - 身份证
+  - 手机号
+  - 司机档案
+fields:
+  - prop: carrierId
+    label: 承运商
+    type: select
+    required: true
+    fillable: false
+    hint: 归属承运商，由页面上下文决定，AI 不回填外键
+
+  - prop: driverName
+    label: 姓名
+    type: text
+    required: true
+    hint: 驾驶员真实姓名，2~15 个汉字
+    maxLen: 30
+
+  - prop: phone
+    label: 手机号
+    type: phone
+    required: true
+    sensitive: true
+    hint: 11 位手机号
+
+  - prop: idCard
+    label: 身份证号
+    type: idcard
+    required: true
+    sensitive: true
+    hint: 18 位居民身份证号
+
+  - prop: licenseNo
+    label: 驾驶证号
+    type: text
+    required: true
+    hint: 驾驶证档案编号/证号，通常与身份证号一致
+    maxLen: 32
+
+  - prop: licenseType
+    label: 准驾车型
+    type: select
+    required: true
+    enum: [A1, A2, B2, C1]
+    hint: 只能是 A1/A2/B2/C1
+
+  - prop: licenseExpire
+    label: 驾驶证有效期
+    type: date
+    hint: 到期日期，归一化为 YYYY-MM-DD
+
+  - prop: defaultVehicleId
+    label: 默认车辆
+    type: datasource
+    provider: vehicle
+    parent: carrierId
+    hint: 说车牌号即可，只在当前承运商的车里检索；同号不同车时给候选让人选
+
+  - prop: idCardImg
+    label: 身份证照片
+    type: attachment
+    fillable: false
+    accept: .jpg,.jpeg,.png,.pdf
+    recognizer: idcard
+    extractTo: idCard
+    hint: 上传身份证正反面照片，识别出的号码会带进「身份证号」（需人工确认）
+
+  - prop: licenseImg
+    label: 驾驶证照片
+    type: attachment
+    fillable: false
+    accept: .jpg,.jpeg,.png,.pdf
+    recognizer: license
+    extractTo: licenseNo
+    hint: 上传驾驶证照片，识别结果带进「驾驶证号」
+
+  - prop: status
+    label: 状态
+    type: select
+    fillable: false
+    enum: ["0", "1"]
+    hint: 0 正常 / 1 停用，默认正常
+
+  - prop: remark
+    label: 备注
+    type: textarea
+    hint: 可选补充说明
+    maxLen: 200

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsFormSchemaMapper">
+
+    <resultMap type="TmsFormSchema" id="TmsFormSchemaResult">
+        <id     property="schemaId"    column="schema_id"    />
+        <result property="formKey"     column="form_key"     />
+        <result property="formTitle"   column="form_title"   />
+        <result property="version"     column="version"      />
+        <result property="status"      column="status"       />
+        <result property="grayRatio"   column="gray_ratio"   />
+        <result property="yamlContent" column="yaml_content" />
+        <result property="onlineTime"  column="online_time"  />
+        <result property="delFlag"     column="del_flag"     />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"  column="create_time"  />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"  column="update_time"  />
+        <result property="remark"      column="remark"       />
+    </resultMap>
+
+    <!-- 列表不查 yaml_content：单份 YAML 可达数 KB，列表接口没必要背这个包袱 -->
+    <sql id="selectFormSchemaListVo">
+        select schema_id, form_key, form_title, version, status, gray_ratio, online_time,
+               del_flag, create_by, create_time, update_by, update_time, remark
+        from tms_form_schema
+    </sql>
+
+    <select id="selectFormSchemaList" parameterType="TmsFormSchema" resultMap="TmsFormSchemaResult">
+        <include refid="selectFormSchemaListVo"/>
+        <where>
+            del_flag = '0'
+            <if test="formKey != null and formKey != ''"> and form_key like concat('%', #{formKey}, '%')</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+            <if test="version != null"> and version = #{version}</if>
+        </where>
+        order by form_key asc, version desc
+    </select>
+
+    <select id="selectFormSchemaById" parameterType="java.lang.Long" resultMap="TmsFormSchemaResult">
+        select schema_id, form_key, form_title, version, status, gray_ratio, yaml_content, online_time,
+               del_flag, create_by, create_time, update_by, update_time, remark
+        from tms_form_schema
+        where schema_id = #{schemaId} and del_flag = '0'
+    </select>
+
+    <select id="selectVersionsByFormKey" resultMap="TmsFormSchemaResult">
+        <include refid="selectFormSchemaListVo"/>
+        where form_key = #{formKey} and del_flag = '0'
+        order by version desc
+    </select>
+
+    <!-- 版本号必须全局唯一（含已软删的记录）：唯一键 uk_form_version 建在 form_key+version 上，
+         若把软删记录排除在 max 之外，新建版本会撞上"已删除版本占用的号" -->
+    <select id="selectMaxVersion" resultType="java.lang.Integer">
+        select max(version) from tms_form_schema where form_key = #{formKey}
+    </select>
+
+    <select id="countLiveByFormKey" resultType="java.lang.Integer">
+        select count(1) from tms_form_schema
+        where form_key = #{formKey} and del_flag = '0' and status in ('online', 'gray')
+    </select>
+
+    <insert id="insertFormSchema" parameterType="TmsFormSchema" useGeneratedKeys="true" keyProperty="schemaId">
+        insert into tms_form_schema (form_key, form_title, version, status, gray_ratio, yaml_content, online_time,
+               remark, del_flag, create_by, create_time)
+        values (#{formKey}, #{formTitle}, #{version}, #{status}, ifnull(#{grayRatio}, 0), #{yamlContent}, #{onlineTime},
+               #{remark}, '0', #{createBy}, sysdate())
+    </insert>
+
+    <!-- 只允许改草稿：where 带 status='draft' 做并发保护，避免两人同时编辑互相覆盖 -->
+    <update id="updateDraft" parameterType="TmsFormSchema">
+        update tms_form_schema
+        <set>
+            <if test="formTitle != null">form_title = #{formTitle},</if>
+            <if test="yamlContent != null">yaml_content = #{yamlContent},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="grayRatio != null">gray_ratio = #{grayRatio},</if>
+            update_by = #{updateBy},
+            update_time = sysdate()
+        </set>
+        where schema_id = #{schemaId} and status = 'draft' and del_flag = '0'
+    </update>
+
+    <update id="offlineOthers">
+        update tms_form_schema
+        set status = 'offline', update_time = sysdate()
+        where form_key = #{formKey} and schema_id != #{keepSchemaId}
+          and status in ('online', 'gray') and del_flag = '0'
+    </update>
+
+    <update id="updateStatus">
+        update tms_form_schema
+        set status = #{status},
+            gray_ratio = ifnull(#{grayRatio}, gray_ratio),
+            online_time = ifnull(#{onlineTime}, online_time),
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where schema_id = #{schemaId} and del_flag = '0'
+    </update>
+
+    <update id="deleteFormSchemaById">
+        update tms_form_schema
+        set del_flag = '2', update_by = #{updateBy}, update_time = sysdate()
+        where schema_id = #{schemaId} and del_flag = '0'
+    </update>
+</mapper>

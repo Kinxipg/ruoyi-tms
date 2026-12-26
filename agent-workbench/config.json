@@ -1,0 +1,60 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8100
+  },
+  "llm": {
+    "secretFile": "../.llm-relay.json",
+    "model": "cn:hy4flash",
+    "temperature": 0.2,
+    "maxTokens": 4096,
+    "maxSteps": 24,
+    "requestTimeoutMs": 180000
+  },
+  "tms": {
+    "baseUrl": "http://127.0.0.1:8082",
+    "admin": {
+      "tokenFile": "../.admin_token",
+      "username": "admin",
+      "password": "admin123"
+    },
+    "redis": {
+      "host": "127.0.0.1",
+      "port": 6379
+    },
+    "carriers": [
+      {
+        "carrierId": 100,
+        "carrierName": "宁波顺达物流有限公司",
+        "username": "carrier01",
+        "password": "111111"
+      },
+      {
+        "carrierId": 101,
+        "carrierName": "上海捷运运输有限公司",
+        "username": "carrier02",
+        "password": "111111"
+      }
+    ]
+  },
+  "policy": {
+    "defaultMode": "auto",
+    "maxBatch": 50,
+    "toolTimeoutMs": 30000,
+    "maxToolResultChars": 12000,
+    "maxHistoryMessages": 32
+  },
+  "approval": {
+    "secret": "TMS-APPROVAL-2026",
+    "timeoutMs": 300000
+  },
+  "assistant": {
+    "baseUrl": "http://127.0.0.1:8000",
+    "key": "dev-internal-key",
+    "timeoutMs": 90000
+  },
+  "ui": {
+    "title": "TMS Agent 工作台",
+    "subtitle": "运输调度 · 自主执行"
+  }
+}

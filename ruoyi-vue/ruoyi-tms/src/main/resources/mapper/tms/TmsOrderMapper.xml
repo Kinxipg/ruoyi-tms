@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsOrderMapper">
+
+    <resultMap type="TmsOrder" id="TmsOrderResult">
+        <id     property="orderId"          column="order_id"          />
+        <result property="orderNo"          column="order_no"          />
+        <result property="sourceType"       column="source_type"       />
+        <result property="customerName"     column="customer_name"     />
+        <result property="rawAddress"       column="raw_address"       />
+        <result property="costDept"         column="cost_dept"         />
+        <result property="shipProvince"     column="ship_province"     />
+        <result property="shipCity"         column="ship_city"         />
+        <result property="shipDistrict"     column="ship_district"     />
+        <result property="shipAddress"      column="ship_address"      />
+        <result property="recvProvince"     column="recv_province"     />
+        <result property="recvCity"         column="recv_city"         />
+        <result property="recvDistrict"     column="recv_district"     />
+        <result property="recvAddress"      column="recv_address"      />
+        <result property="contactPerson"    column="contact_person"    />
+        <result property="contactPhone"     column="contact_phone"     />
+        <result property="distanceKm"       column="distance_km"       />
+        <result property="dispatchStatus"   column="dispatch_status"   />
+        <result property="delFlag"          column="del_flag"          />
+        <result property="createBy"         column="create_by"         />
+        <result property="createTime"       column="create_time"       />
+        <result property="updateBy"         column="update_by"         />
+        <result property="updateTime"       column="update_time"       />
+        <result property="remark"           column="remark"            />
+        <result property="totalPlanQty"     column="total_plan_qty"    />
+        <result property="totalDispatchedQty" column="total_dispatched_qty" />
+    </resultMap>
+
+    <resultMap type="TmsOrderDetail" id="TmsOrderDetailResult">
+        <id     property="detailId"      column="detail_id"      />
+        <result property="orderId"       column="order_id"       />
+        <result property="materialCode"  column="material_code"  />
+        <result property="goodsName"     column="goods_name"     />
+        <result property="packageType"   column="package_type"   />
+        <result property="planQty"       column="plan_qty"       />
+        <result property="dispatchedQty" column="dispatched_qty" />
+        <result property="unit"          column="unit"           />
+        <result property="remark"        column="remark"         />
+        <result property="orderNo"       column="order_no"       />
+        <result property="remainQty"     column="remain_qty"     />
+    </resultMap>
+
+    <sql id="selectOrderVo">
+        select o.order_id, o.order_no, o.source_type, o.customer_name, o.ship_province, o.ship_city, o.ship_district,
+               o.raw_address, o.cost_dept, o.ship_address, o.recv_province, o.recv_city, o.recv_district, o.recv_address, o.contact_person,
+               o.contact_phone, o.distance_km, o.dispatch_status, o.del_flag,
+               o.create_by, o.create_time, o.update_by, o.update_time, o.remark,
+               (select ifnull(sum(d.plan_qty),0) from tms_order_detail d where d.order_id = o.order_id)       as total_plan_qty,
+               (select ifnull(sum(d.dispatched_qty),0) from tms_order_detail d where d.order_id = o.order_id) as total_dispatched_qty
+        from tms_order o
+        left join sys_user u on u.user_name = o.create_by
+    </sql>
+
+    <select id="selectOrderList" parameterType="TmsOrder" resultMap="TmsOrderResult">
+        <include refid="selectOrderVo"/>
+        <where>
+            o.del_flag = '0'
+            <if test="orderId != null"> and o.order_id = #{orderId}</if>
+            <if test="orderNo != null and orderNo != ''"> and o.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="customerName != null and customerName != ''"> and o.customer_name like concat('%', #{customerName}, '%')</if>
+            <if test="dispatchStatus != null and dispatchStatus != ''"> and o.dispatch_status = #{dispatchStatus}</if>
+            <if test="sourceType != null and sourceType != ''"> and o.source_type = #{sourceType}</if>
+            <if test="shipProvince != null and shipProvince != ''"> and o.ship_province like concat('%', #{shipProvince}, '%')</if>
+            <if test="shipCity != null and shipCity != ''"> and o.ship_city like concat('%', #{shipCity}, '%')</if>
+            <if test="recvProvince != null and recvProvince != ''"> and o.recv_province like concat('%', #{recvProvince}, '%')</if>
+            <if test="recvCity != null and recvCity != ''"> and o.recv_city like concat('%', #{recvCity}, '%')</if>
+            <if test="params.keyword != null and params.keyword != ''">
+                and (o.order_no like concat('%', #{params.keyword}, '%') or o.customer_name like concat('%', #{params.keyword}, '%') or o.raw_address like concat('%', #{params.keyword}, '%'))
+            </if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                and date_format(o.create_time,'%Y%m%d') &gt;= date_format(#{params.beginTime},'%Y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                and date_format(o.create_time,'%Y%m%d') &lt;= date_format(#{params.endTime},'%Y%m%d')
+            </if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        order by o.order_id desc
+    </select>
+
+    <select id="selectDispatchableOrderList" parameterType="TmsOrder" resultMap="TmsOrderResult">
+        <include refid="selectOrderVo"/>
+        <where>
+            o.del_flag = '0'
+            and o.dispatch_status != '2'
+            and exists (select 1 from tms_order_detail d where d.order_id = o.order_id and d.dispatched_qty &lt; d.plan_qty)
+            <if test="orderNo != null and orderNo != ''"> and o.order_no like concat('%', #{orderNo}, '%')</if>
+            <if test="customerName != null and customerName != ''"> and o.customer_name like concat('%', #{customerName}, '%')</if>
+            <if test="params.dataScope != null and params.dataScope != ''">${params.dataScope}</if>
+        </where>
+        order by o.order_id desc
+    </select>
+
+    <select id="selectOrderById" parameterType="Long" resultMap="TmsOrderResult">
+        <include refid="selectOrderVo"/>
+        where o.order_id = #{orderId}
+    </select>
+
+    <select id="selectDetailListByOrderId" parameterType="Long" resultMap="TmsOrderDetailResult">
+        select d.detail_id, d.order_id, d.material_code, d.goods_name, d.package_type, d.plan_qty, d.dispatched_qty,
+               d.unit, d.remark, d.plan_qty - d.dispatched_qty as remain_qty, o.order_no
+        from tms_order_detail d
+        left join tms_order o on o.order_id = d.order_id
+        where d.order_id = #{orderId}
+        order by d.detail_id asc
+    </select>
+
+    <select id="countByOrderNo" parameterType="String" resultType="int">
+        select count(1) from tms_order where order_no = #{orderNo} and del_flag = '0'
+    </select>
+
+    <insert id="insertOrder" parameterType="TmsOrder" useGeneratedKeys="true" keyProperty="orderId">
+        insert into tms_order (
+            <if test="orderNo != null and orderNo != ''">order_no,</if>
+            <if test="sourceType != null">source_type,</if>
+            <if test="customerName != null">customer_name,</if>
+            <if test="rawAddress != null">raw_address,</if>
+            <if test="costDept != null">cost_dept,</if>
+            <if test="shipProvince != null">ship_province,</if>
+            <if test="shipCity != null">ship_city,</if>
+            <if test="shipDistrict != null">ship_district,</if>
+            <if test="shipAddress != null">ship_address,</if>
+            <if test="recvProvince != null">recv_province,</if>
+            <if test="recvCity != null">recv_city,</if>
+            <if test="recvDistrict != null">recv_district,</if>
+            <if test="recvAddress != null">recv_address,</if>
+            <if test="contactPerson != null">contact_person,</if>
+            <if test="contactPhone != null">contact_phone,</if>
+            <if test="distanceKm != null">distance_km,</if>
+            <if test="dispatchStatus != null">dispatch_status,</if>
+            <if test="remark != null">remark,</if>
+            create_by, create_time
+        )values(
+            <if test="orderNo != null and orderNo != ''">#{orderNo},</if>
+            <if test="sourceType != null">#{sourceType},</if>
+            <if test="customerName != null">#{customerName},</if>
+            <if test="rawAddress != null">#{rawAddress},</if>
+            <if test="costDept != null">#{costDept},</if>
+            <if test="shipProvince != null">#{shipProvince},</if>
+            <if test="shipCity != null">#{shipCity},</if>
+            <if test="shipDistrict != null">#{shipDistrict},</if>
+            <if test="shipAddress != null">#{shipAddress},</if>
+            <if test="recvProvince != null">#{recvProvince},</if>
+            <if test="recvCity != null">#{recvCity},</if>
+            <if test="recvDistrict != null">#{recvDistrict},</if>
+            <if test="recvAddress != null">#{recvAddress},</if>
+            <if test="contactPerson != null">#{contactPerson},</if>
+            <if test="contactPhone != null">#{contactPhone},</if>
+            <if test="distanceKm != null">#{distanceKm},</if>
+            <if test="dispatchStatus != null">#{dispatchStatus},</if>
+            <if test="remark != null">#{remark},</if>
+            #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateOrder" parameterType="TmsOrder">
+        update tms_order
+        <set>
+            <if test="customerName != null">customer_name = #{customerName},</if>
+            <if test="rawAddress != null">raw_address = #{rawAddress},</if>
+            <if test="costDept != null">cost_dept = #{costDept},</if>
+            <if test="shipProvince != null">ship_province = #{shipProvince},</if>
+            <if test="shipCity != null">ship_city = #{shipCity},</if>
+            <if test="shipDistrict != null">ship_district = #{shipDistrict},</if>
+            <if test="shipAddress != null">ship_address = #{shipAddress},</if>
+            <if test="recvProvince != null">recv_province = #{recvProvince},</if>
+            <if test="recvCity != null">recv_city = #{recvCity},</if>
+            <if test="recvDistrict != null">recv_district = #{recvDistrict},</if>
+            <if test="recvAddress != null">recv_address = #{recvAddress},</if>
+            <if test="contactPerson != null">contact_person = #{contactPerson},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="distanceKm != null">distance_km = #{distanceKm},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where order_id = #{orderId}
+    </update>
+
+    <!-- 调度状态由系统回算：无配载=待调度；全部明细配满=完全调度；否则部分调度 -->
+    <update id="refreshDispatchStatus" parameterType="Long">
+        update tms_order o
+        set o.dispatch_status = (
+            select case
+                     when count(1) = 0 then '0'
+                     when sum(case when d.dispatched_qty &gt;= d.plan_qty then 1 else 0 end) = count(1) then '2'
+                     when sum(d.dispatched_qty) &gt; 0 then '1'
+                     else '0'
+                   end
+            from tms_order_detail d where d.order_id = #{orderId}
+        ), o.update_time = sysdate()
+        where o.order_id = #{orderId}
+    </update>
+
+    <update id="deleteOrderByIds" parameterType="Long">
+        update tms_order set del_flag = '2', update_time = sysdate() where order_id in
+        <foreach collection="array" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </update>
+
+</mapper>

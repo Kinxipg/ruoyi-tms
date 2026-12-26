@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsDynamicFormRecordMapper">
+
+    <select id="selectRecordList" resultType="java.util.LinkedHashMap">
+        SELECT record_id AS recordId, form_key AS formKey, schema_version AS schemaVersion,
+               record_json AS recordJson, status, create_by AS createBy, create_time AS createTime,
+               update_by AS updateBy, update_time AS updateTime
+        FROM tms_dynamic_form_record
+        WHERE form_key = #{formKey} AND del_flag = '0'
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND record_json LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY record_id DESC
+    </select>
+
+    <select id="selectRecordById" resultType="java.util.LinkedHashMap">
+        SELECT record_id AS recordId, form_key AS formKey, schema_version AS schemaVersion,
+               record_json AS recordJson, status, create_by AS createBy, create_time AS createTime,
+               update_by AS updateBy, update_time AS updateTime
+        FROM tms_dynamic_form_record
+        WHERE record_id = #{recordId} AND del_flag = '0'
+    </select>
+
+    <insert id="insertRecord" parameterType="java.util.Map" useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO tms_dynamic_form_record
+            (form_key, schema_version, record_json, status, del_flag, create_by, create_time)
+        VALUES
+            (#{formKey}, #{schemaVersion}, #{recordJson}, #{status}, '0', #{createBy}, NOW())
+    </insert>
+
+    <update id="updateRecord">
+        UPDATE tms_dynamic_form_record
+        SET record_json = #{recordJson},
+            schema_version = #{schemaVersion},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE record_id = #{recordId} AND del_flag = '0'
+    </update>
+
+    <update id="deleteRecord">
+        UPDATE tms_dynamic_form_record
+        SET del_flag = '2', update_by = #{updateBy}, update_time = NOW()
+        WHERE record_id = #{recordId} AND del_flag = '0'
+    </update>
+</mapper>

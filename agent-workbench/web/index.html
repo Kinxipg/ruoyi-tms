@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2f63d9" />
+    <meta name="color-scheme" content="light" />
+    <title>TMS Agent 工作台</title>
+    <link rel="stylesheet" href="styles.css?v=21" />
+      <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f63d9'/%3E%3Cpath d='M16 6l2.5 6.5L25 15l-6.5 2.5L16 24l-2.5-6.5L7 15l6.5-2.5z' fill='%23ffffff'/%3E%3C/svg%3E">
+  </head>
+  <body>
+    <div class="app" id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+              <path d="M18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1z" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <b>TMS Agent</b>
+            <span>智能调度工作台</span>
+          </div>
+        </div>
+
+        <button class="btn-primary new-task" id="newTask" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          新建任务
+        </button>
+
+        <div class="session-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4.2-4.2" />
+          </svg>
+          <input id="sessionSearch" type="search" placeholder="搜索任务…" aria-label="搜索任务" autocomplete="off" />
+        </div>
+
+        <div class="side-label">任务记录 <span id="sessionCount"></span></div>
+        <div class="session-list" id="sessionList"></div>
+
+        <div class="side-foot">
+          <div class="status-row" id="backendStatus" role="button" tabindex="0" title="点击重新检测 TMS 连接">
+            <span class="dot" id="backendDot"></span>
+            <span id="backendText">正在连接 TMS…</span>
+          </div>
+          <div class="side-meta">RuoYi TMS · Agent Workbench v1.0</div>
+        </div>
+      </aside>
+
+      <div class="backdrop" id="backdrop"></div>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="打开任务列表">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <div class="titles">
+            <h1 id="sessionTitle">新任务</h1>
+            <p id="sessionMeta">描述你的调度需求，Agent 会先查后写</p>
+          </div>
+          <div class="top-actions">
+            <button class="icon-btn top-action" id="exportBtn" type="button" title="导出当前会话为 Markdown" aria-label="导出当前会话">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+              </svg>
+            </button>
+            <button class="icon-btn top-action" id="helpBtn" type="button" title="使用帮助与快捷键（Ctrl/⌘ + K）" aria-label="使用帮助">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.5 9a2.6 2.6 0 1 1 4 2.1c-.9.6-1.5 1-1.5 2.1M12 17h.01" />
+              </svg>
+            </button>
+            <span class="model-pill" title="当前驱动模型">
+              <span class="dot ok"></span>
+              <span id="modelName">cn:hy4flash</span>
+            </span>
+            <div class="segmented" id="modeSwitch" role="group" aria-label="运行模式">
+              <button type="button" data-mode="auto" class="on">全自动</button>
+              <button type="button" data-mode="readonly">只读</button>
+            </div>
+            <button class="stop-btn" id="stopBtn" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" /></svg>
+              停止
+            </button>
+          </div>
+        </header>
+
+        <section class="plan-panel" id="planPanel" hidden aria-label="执行计划">
+          <div class="plan-head">
+            <h3>执行计划</h3>
+            <span id="planProgress"></span>
+          </div>
+          <ol class="plan-list" id="planList"></ol>
+        </section>
+
+        <section class="chat" id="chat" aria-live="polite"></section>
+
+        <button class="to-bottom" id="toBottom" type="button" hidden aria-label="回到底部">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M19 12l-7 7-7-7" />
+          </svg>
+          回到底部
+        </button>
+
+        <footer class="composer"><div class="composer-inner">
+          <div class="chips" id="chips"></div>
+            <div class="attachment-bar" id="attachmentBar" hidden>
+            <img class="attachment-thumb" id="attachmentThumb" alt="" />
+            <div class="attachment-meta"><b id="attachmentName"></b><span id="attachmentInfo"></span></div>
+            <button class="attachment-remove" id="attachmentRemove" type="button" aria-label="移除图片">×</button>
+          </div>
+          <div class="input-shell">
+            <button class="composer-icon" id="imageBtn" type="button" title="上传图片识别表单" aria-label="上传图片识别表单">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="10.5" r="1.5" /><path d="M21 16l-5-5-4 4-2-2-5 5" />
+              </svg>
+            </button>
+            <input id="imageInput" type="file" accept="image/png,image/jpeg" hidden />
+            <select class="ocr-form" id="ocrForm" title="图片对应的表单类型" aria-label="图片识别表单类型">
+              <option value="driver">司机登记</option>
+              <option value="vehicle">车辆登记</option>
+              <option value="order">订单登记</option>
+            </select>
+          <textarea
+              id="input"
+              rows="1"
+              placeholder="例如：把待调度的订单配载给宁波顺达，并给今天建的运单派车…"
+              aria-label="需求输入"
+            ></textarea>
+            <button class="send" id="sendBtn" type="button" disabled aria-label="发送">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+              </svg>
+            </button>
+          </div>
+          <div class="composer-foot">
+            <span id="modeHint">全自动模式：写操作会弹出人工确认，需输入授权密钥</span>
+            <span>Enter 发送 · Shift+Enter 换行</span>
+          </div>
+        </div></footer>
+      </main>
+
+      <aside class="inspector">
+        <section class="card brief">
+          <div class="card-head">
+            <h3>工作台概览</h3>
+            <span class="count" id="statsUpdated">—</span>
+          </div>
+          <div class="brief-stats" id="briefStats">
+            <div><dt>订单</dt><dd data-stat="orders">—</dd></div>
+            <div><dt>运单</dt><dd data-stat="shipments">—</dd></div>
+            <div><dt>回单</dt><dd data-stat="pods">—</dd></div>
+            <div><dt>待审回单</dt><dd data-stat="pendingPods">—</dd></div>
+            <div><dt>会话</dt><dd data-stat="sessions">—</dd></div>
+            <div><dt>运行</dt><dd data-stat="runs">—</dd></div>
+          </div>
+        </section>
+
+        <section class="card monitor">
+          <div class="card-head">
+            <h3>运行监控</h3>
+            <div class="monitor-state"></div>
+          </div>
+          <dl class="stats">
+            <div><dt>步骤</dt><dd>0</dd></div>
+            <div><dt>工具调用</dt><dd>0</dd></div>
+            <div><dt>输入 tokens</dt><dd>0</dd></div>
+            <div><dt>输出 tokens</dt><dd>0</dd></div>
+          </dl>
+          <div class="monitor-mode"></div>
+        </section>
+
+        <section class="card tools">
+          <div class="card-head">
+            <h3>工具集</h3>
+            <span class="count" id="toolCount">—</span>
+          </div>
+          <div class="tool-list" id="toolList"></div>
+        </section>
+
+        <section class="card audit">
+          <div class="card-head">
+            <h3>审计流水</h3>
+            <span class="count">写操作</span>
+          </div>
+          <div class="audit-list" id="auditList"></div>
+          <p class="audit-note">审计文件：data/audit.jsonl</p>
+        </section>
+      </aside>
+    </div>
+
+    <dialog class="help-dialog" id="helpDialog">
+      <div class="help-head">
+        <h2>TMS Agent 工作台 · 使用帮助</h2>
+        <button class="icon-btn" id="helpClose" type="button" aria-label="关闭帮助">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="help-body">
+        <h3>能做什么</h3>
+        <p>用自然语言完成订单查询与修改、配载建单、派车、提货确认、回单审核、运营日报等。Agent 每步工具调用都会留痕。</p>
+        <h3>运行模式</h3>
+        <ul>
+          <li><b>全自动</b>：写操作会弹出人工审批，可修改参数，输入授权密钥后才执行。</li>
+          <li><b>只读</b>：只查询与分析，所有写操作会被拦截。</li>
+        </ul>
+        <h3>快捷键</h3>
+        <p><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行 · <kbd>Ctrl/⌘</kbd>+<kbd>K</kbd> 搜索任务 · 双击会话标题可重命名。</p>
+        <h3>小技巧</h3>
+        <p>复杂任务会生成「执行计划」，可在对话区上方查看进度；会话可置顶、搜索、导出为 Markdown。</p>
+      </div>
+    </dialog>
+
+    <dialog class="approval-dialog" id="approvalDialog">
+      <div class="approval-dialog-head">
+        <span class="approval-kicker">写操作 · 人工审批</span>
+        <h2 id="approvalDialogTitle">待确认操作</h2>
+        <p id="approvalDialogDesc"></p>
+      </div>
+      <label class="approval-label" for="approvalDialogArgs">操作参数（核对后可修改）</label>
+      <textarea id="approvalDialogArgs" rows="10" spellcheck="false"></textarea>
+      <label class="approval-label" for="approvalDialogKey">授权密钥（由管理员提供）</label>
+      <input id="approvalDialogKey" type="password" autocomplete="off" placeholder="输入授权密钥后批准" />
+      <p class="approval-hint" id="approvalDialogHint">只有核对无误并输入正确密钥，写操作才会真正执行。</p>
+      <div class="approval-actions">
+        <button class="approval-btn reject" id="approvalReject" type="button">拒绝</button>
+        <button class="approval-btn confirm" id="approvalConfirm" type="button">确认并批准执行</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="app.js?v=22"></script>
+  </body>
+</html>

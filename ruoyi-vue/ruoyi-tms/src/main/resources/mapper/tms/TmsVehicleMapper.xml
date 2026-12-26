@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsVehicleMapper">
+
+    <resultMap type="TmsVehicle" id="TmsVehicleResult">
+        <id     property="vehicleId"       column="vehicle_id"        />
+        <result property="carrierId"       column="carrier_id"        />
+        <result property="plateNo"         column="plate_no"          />
+        <result property="plateType"       column="plate_type"        />
+        <result property="vehicleType"     column="vehicle_type"      />
+        <result property="lengthM"         column="length_m"          />
+        <result property="loadTon"         column="load_ton"          />
+        <result property="ownerName"       column="owner_name"        />
+        <result property="roadTransportNo" column="road_transport_no" />
+        <result property="insuranceExpire" column="insurance_expire"  />
+        <result property="status"          column="status"            />
+        <result property="delFlag"         column="del_flag"          />
+        <result property="createBy"        column="create_by"         />
+        <result property="createTime"      column="create_time"       />
+        <result property="updateBy"        column="update_by"         />
+        <result property="updateTime"      column="update_time"       />
+        <result property="remark"          column="remark"            />
+        <result property="carrierName"     column="carrier_name"      />
+    </resultMap>
+
+    <sql id="selectVehicleVo">
+        select v.vehicle_id, v.carrier_id, v.plate_no, v.plate_type, v.vehicle_type, v.length_m, v.load_ton, v.owner_name,
+               v.road_transport_no, v.insurance_expire, v.status, v.del_flag,
+               v.create_by, v.create_time, v.update_by, v.update_time, v.remark,
+               c.carrier_name as carrier_name
+        from tms_vehicle v
+        left join tms_carrier c on c.carrier_id = v.carrier_id
+    </sql>
+
+    <select id="selectVehicleList" parameterType="TmsVehicle" resultMap="TmsVehicleResult">
+        <include refid="selectVehicleVo"/>
+        <where>
+            v.del_flag = '0'
+            <if test="plateNo != null and plateNo != ''"> and v.plate_no like concat('%', #{plateNo}, '%')</if>
+            <if test="vehicleType != null and vehicleType != ''"> and v.vehicle_type like concat('%', #{vehicleType}, '%')</if>
+            <if test="plateType != null and plateType != ''"> and v.plate_type = #{plateType}</if>
+            <if test="carrierId != null"> and v.carrier_id = #{carrierId}</if>
+            <if test="status != null and status != ''"> and v.status = #{status}</if>
+        </where>
+        order by v.vehicle_id asc
+    </select>
+
+    <select id="selectVehicleById" parameterType="Long" resultMap="TmsVehicleResult">
+        <include refid="selectVehicleVo"/>
+        where v.vehicle_id = #{vehicleId}
+    </select>
+
+    <select id="checkPlateNoUnique" resultType="int">
+        select count(1) from tms_vehicle
+        where plate_no = #{plateNo} and del_flag = '0'
+        <if test="carrierId != null"> and carrier_id = #{carrierId}</if>
+        <if test="vehicleId != null"> and vehicle_id != #{vehicleId}</if>
+    </select>
+
+    <insert id="insertVehicle" parameterType="TmsVehicle" useGeneratedKeys="true" keyProperty="vehicleId">
+        insert into tms_vehicle (
+            <if test="carrierId != null">carrier_id,</if>
+            <if test="plateNo != null and plateNo != ''">plate_no,</if>
+            <if test="plateType != null">plate_type,</if>
+            <if test="vehicleType != null">vehicle_type,</if>
+            <if test="lengthM != null">length_m,</if>
+            <if test="loadTon != null">load_ton,</if>
+            <if test="ownerName != null">owner_name,</if>
+            <if test="roadTransportNo != null">road_transport_no,</if>
+            <if test="insuranceExpire != null">insurance_expire,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+            create_by, create_time
+        )values(
+            <if test="carrierId != null">#{carrierId},</if>
+            <if test="plateNo != null and plateNo != ''">#{plateNo},</if>
+            <if test="plateType != null">#{plateType},</if>
+            <if test="vehicleType != null">#{vehicleType},</if>
+            <if test="lengthM != null">#{lengthM},</if>
+            <if test="loadTon != null">#{loadTon},</if>
+            <if test="ownerName != null">#{ownerName},</if>
+            <if test="roadTransportNo != null">#{roadTransportNo},</if>
+            <if test="insuranceExpire != null">#{insuranceExpire},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+            #{createBy}, sysdate()
+        )
+    </insert>
+
+    <update id="updateVehicle" parameterType="TmsVehicle">
+        update tms_vehicle
+        <set>
+            <if test="carrierId != null">carrier_id = #{carrierId},</if>
+            <if test="plateNo != null and plateNo != ''">plate_no = #{plateNo},</if>
+            <if test="plateType != null">plate_type = #{plateType},</if>
+            <if test="vehicleType != null">vehicle_type = #{vehicleType},</if>
+            <if test="lengthM != null">length_m = #{lengthM},</if>
+            <if test="loadTon != null">load_ton = #{loadTon},</if>
+            <if test="ownerName != null">owner_name = #{ownerName},</if>
+            <if test="roadTransportNo != null">road_transport_no = #{roadTransportNo},</if>
+            <if test="insuranceExpire != null">insurance_expire = #{insuranceExpire},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where vehicle_id = #{vehicleId}
+    </update>
+
+    <update id="deleteVehicleByIds" parameterType="Long">
+        update tms_vehicle set del_flag = '2', update_time = sysdate() where vehicle_id in
+        <foreach collection="array" item="vehicleId" open="(" separator="," close=")">
+            #{vehicleId}
+        </foreach>
+    </update>
+
+</mapper>

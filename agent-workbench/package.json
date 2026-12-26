@@ -1,0 +1,16 @@
+{
+  "name": "tms-agent-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TMS 运输调度 Agent 工作台：参照 DeepSeek Harness 的 Agent 内核思路实现（若依管理端「AI 调度」小按钮弹窗入口）",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

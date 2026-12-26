@@ -1,0 +1,180 @@
+# Langfuse v3 自托管 + PostgreSQL checkpoint + Assistant 侧车一体编排（ROADMAP P3）
+#
+# 启动前通过 `.env` 配置内部密钥、LLM 网关与 Langfuse 密钥（不入库到 git）：
+#     cp .env.agent.example .env
+#     docker compose -f docker-compose.agent.yml up -d
+#
+# 包含服务：
+#   - postgres         Langfuse v3 与侧车会话/checkpoint 共用的 PostgreSQL 16
+#   - clickhouse       Langfuse v3 事件/追踪分析存储
+#   - minio            Langfuse v3 媒体/批次 blob 存储（S3 兼容）
+#   - redis            Langfuse v3 队列缓存
+#   - langfuse-web     Langfuse v3 Web 控制台（默认 127.0.0.1:3001）
+#   - langfuse-worker  Langfuse v3 异步写入 Worker
+#   - assistant        FastAPI 侧车（使用镜像内 scripts/run-assistant.py，SelectorEventLoop）
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tms-agent-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-langfuse}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [agent-net]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.12
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change-me-ch}
+    volumes:
+      - chdata:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [agent-net]
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-change-me-minio}
+    volumes:
+      - miniodata:/data
+    networks: [agent-net]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    networks: [agent-net]
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:3
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-change-me-postgres}@postgres:5432/${POSTGRES_DB:-langfuse}
+      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change-me-ch}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_AUTH: ""
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-nextauth-secret-change-in-prod}
+      SALT: ${LANGFUSE_SALT:-dev-langfuse-salt}
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-tms-org}
+      LANGFUSE_INIT_ORG_NAME: TMS
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-tms-agent}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-dev-local}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-dev-local}
+    networks: [agent-net]
+
+  langfuse-web:
+    image: langfuse/langfuse:3
+    container_name: tms-langfuse-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-change-me-postgres}@postgres:5432/${POSTGRES_DB:-langfuse}
+      CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change-me-ch}
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://localhost:3001}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-nextauth-secret-change-in-prod}
+      SALT: ${LANGFUSE_SALT:-dev-langfuse-salt}
+      TELEMETRY_ENABLED: "false"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:-tms-org}
+      LANGFUSE_INIT_ORG_NAME: TMS
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:-tms-agent}
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-dev-local}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-dev-local}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@tms.local}
+      LANGFUSE_INIT_USER_NAME: ${LANGFUSE_INIT_USER_NAME:-admin}
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-change-me-lf-admin}
+    networks: [agent-net]
+
+  assistant:
+    build:
+      context: ..
+      dockerfile: assistant-service/Dockerfile
+    container_name: tms-assistant-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ASSISTANT_STATE_BACKEND: postgres
+      ASSISTANT_STATE_DSN: postgresql://agent:${AGENT_PG_PASSWORD:-agent123}@postgres:5432/agent_state
+      ASSISTANT_LANGFUSE_ENABLED: ${ASSISTANT_LANGFUSE_ENABLED:-1}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-dev-local}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-dev-local}
+      LANGFUSE_HOST: http://langfuse-web:3000
+      ASSISTANT_OTEL_ENDPOINT: ${ASSISTANT_OTEL_ENDPOINT:-}
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:-dev-internal-key}
+      ASSISTANT_SESSION_KEY: ${ASSISTANT_SESSION_KEY:-change-me-session-key-in-prod}
+      ASSISTANT_LLM_BASE_URL: ${ASSISTANT_LLM_BASE_URL:-}
+      ASSISTANT_LLM_API_KEY: ${ASSISTANT_LLM_API_KEY:-}
+      ASSISTANT_LLM_MODEL: ${ASSISTANT_LLM_MODEL:-cn:hy4flash}
+      ASSISTANT_DB_HOST: host.docker.internal
+      ASSISTANT_DB_PORT: 3307
+      ASSISTANT_DB_NAME: ry-vue
+      ASSISTANT_DB_USER: root
+      ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:-123456}
+      ASSISTANT_LOOKUP_BASE_URL: ${ASSISTANT_LOOKUP_BASE_URL:-http://host.docker.internal:8082}
+      ASSISTANT_MCP_MOUNT: "1"
+      ASSISTANT_MCP_ALLOW_SUGGEST: "0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [agent-net]
+
+networks:
+  agent-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  chdata:
+  miniodata:
+  redisdata:

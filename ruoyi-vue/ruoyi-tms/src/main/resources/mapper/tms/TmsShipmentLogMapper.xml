@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsShipmentLogMapper">
+
+    <resultMap type="TmsShipmentLog" id="TmsShipmentLogResult">
+        <id     property="logId"        column="log_id"        />
+        <result property="shipmentId"   column="shipment_id"   />
+        <result property="shipmentNo"   column="shipment_no"   />
+        <result property="action"       column="action"        />
+        <result property="fromStatus"   column="from_status"   />
+        <result property="toStatus"     column="to_status"     />
+        <result property="content"      column="content"       />
+        <result property="operator"     column="operator"      />
+        <result property="createTime"   column="create_time"   />
+    </resultMap>
+
+    <sql id="selectLogVo">
+        select log_id, shipment_id, shipment_no, action, from_status, to_status, content, operator, create_time
+        from tms_shipment_log
+    </sql>
+
+    <!-- 运单时间轴：log_id 自增即时间顺序 -->
+    <select id="selectByShipmentId" resultMap="TmsShipmentLogResult">
+        <include refid="selectLogVo"/>
+        where shipment_id = #{shipmentId}
+        order by log_id asc
+    </select>
+
+    <!-- 管理端"全部日志"：按条件过滤，最新在前 -->
+    <select id="selectLogList" parameterType="TmsShipmentLog" resultMap="TmsShipmentLogResult">
+        <include refid="selectLogVo"/>
+        <where>
+            <if test="shipmentId != null"> and shipment_id = #{shipmentId}</if>
+            <if test="shipmentNo != null and shipmentNo != ''"> and shipment_no like concat('%', #{shipmentNo}, '%')</if>
+            <if test="action != null and action != ''"> and action = #{action}</if>
+            <if test="operator != null and operator != ''"> and operator = #{operator}</if>
+            <if test="params.beginTime != null and params.beginTime != ''">
+                and date_format(create_time,'%y%m%d') &gt;= date_format(#{params.beginTime},'%y%m%d')
+            </if>
+            <if test="params.endTime != null and params.endTime != ''">
+                and date_format(create_time,'%y%m%d') &lt;= date_format(#{params.endTime},'%y%m%d')
+            </if>
+        </where>
+        order by log_id desc
+    </select>
+
+    <insert id="insertLog" parameterType="TmsShipmentLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into tms_shipment_log (
+            shipment_id, shipment_no, action, from_status, to_status, content, operator, create_time
+        )values(
+            #{shipmentId}, #{shipmentNo}, #{action}, #{fromStatus}, #{toStatus}, #{content}, #{operator}, sysdate()
+        )
+    </insert>
+
+</mapper>

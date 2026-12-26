@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsShipmentLoadMapper">
+
+    <resultMap type="TmsShipmentLoad" id="TmsShipmentLoadResult">
+        <id     property="loadId"        column="load_id"         />
+        <result property="shipmentId"    column="shipment_id"     />
+        <result property="orderId"       column="order_id"        />
+        <result property="orderDetailId" column="order_detail_id" />
+        <result property="orderNo"       column="order_no"        />
+        <result property="goodsName"     column="goods_name"      />
+        <result property="packageType"   column="package_type"    />
+        <result property="loadQty"       column="load_qty"        />
+        <result property="unit"          column="unit"            />
+        <result property="createTime"    column="create_time"     />
+    </resultMap>
+
+    <select id="selectLoadListByShipmentId" parameterType="Long" resultMap="TmsShipmentLoadResult">
+        select load_id, shipment_id, order_id, order_detail_id, order_no, goods_name, package_type, load_qty, unit, create_time
+        from tms_shipment_load
+        where shipment_id = #{shipmentId}
+        order by load_id asc
+    </select>
+
+    <insert id="batchInsertLoad" parameterType="java.util.List">
+        insert into tms_shipment_load (shipment_id, order_id, order_detail_id, order_no, goods_name, package_type, load_qty, unit, create_time)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.shipmentId}, #{item.orderId}, #{item.orderDetailId}, #{item.orderNo}, #{item.goodsName},
+             #{item.packageType}, #{item.loadQty}, #{item.unit}, sysdate())
+        </foreach>
+    </insert>
+
+    <delete id="deleteLoadByShipmentIds" parameterType="Long">
+        delete from tms_shipment_load where shipment_id in
+        <foreach collection="array" item="shipmentId" open="(" separator="," close=")">
+            #{shipmentId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteLoadByShipmentId" parameterType="Long">
+        delete from tms_shipment_load where shipment_id = #{shipmentId}
+    </delete>
+
+</mapper>

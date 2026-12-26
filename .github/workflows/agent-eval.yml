@@ -1,0 +1,65 @@
+# 阶段二 Agent + 评测门禁 CI（ROADMAP P4：CI 跑评测门禁 + pytest，LLM 网关故障熔断跳过）
+name: agent-eval-gate
+
+on:
+  push:
+    paths:
+      - 'assistant-service/**'
+      - 'form_fill_mcp/**'
+      - '.github/workflows/agent-eval.yml'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      with_live_llm:
+        description: 'Run live LLM tool-loop cases (circuit-breaker skips gateway outages)'
+        type: boolean
+        default: false
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: assistant-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python dependencies
+        run: |
+          pip install -r requirements-ci.txt
+      - name: Run unit & policy tests
+        env:
+          ASSISTANT_STATE_BACKEND: memory
+          ASSISTANT_DB_ENABLED: '0'
+          ASSISTANT_OBSERVE_EXPORT: '0'
+        run: |
+          pytest tests -q --ignore=tests/test_stage2_agent.py -x
+          pytest tests/test_stage2_agent.py -q -k "not mcp_http_requires_api_key" -x
+      - name: Run deterministic schema & extraction eval gate (offline)
+        env:
+          ASSISTANT_STATE_BACKEND: sqlite
+          ASSISTANT_DB_ENABLED: '0'
+          ASSISTANT_MOCK: '1'
+          ASSISTANT_OBSERVE_EXPORT: '0'
+        run: |
+          python tools/eval_gate.py --strict
+      - name: Run DeepEval deterministic metrics gate
+        env:
+          DEEPEVAL_TELEMETRY_OPT_OUT: 'yes'
+          ASSISTANT_STATE_BACKEND: sqlite
+          ASSISTANT_DB_ENABLED: '0'
+          ASSISTANT_MOCK: '1'
+          ASSISTANT_OBSERVE_EXPORT: '0'
+        run: |
+          python tools/deepeval_gate.py
+      - name: Optional live LLM tool-loop (熔断跳过网关异常)
+        if: github.event_name == 'workflow_dispatch' && inputs.with_live_llm == true
+        env:
+          ASSISTANT_LLM_BASE_URL: ${{ vars.ASSISTANT_LLM_BASE_URL }}
+          ASSISTANT_LLM_API_KEY: ${{ secrets.ASSISTANT_LLM_API_KEY }}
+          ASSISTANT_LLM_MODEL: ${{ vars.ASSISTANT_LLM_MODEL }}
+        run: |
+          python tools/deepeval_gate.py --with-live-llm

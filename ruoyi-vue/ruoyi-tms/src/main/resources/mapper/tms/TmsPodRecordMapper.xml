@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsPodRecordMapper">
+
+    <resultMap type="TmsPodRecord" id="TmsPodRecordResult">
+        <id     property="podId"          column="pod_id"           />
+        <result property="shipmentId"     column="shipment_id"      />
+        <result property="shipmentNo"     column="shipment_no"      />
+        <result property="signPhoto"      column="sign_photo"       />
+        <result property="reweightPhoto"  column="reweight_photo"   />
+        <result property="signQty"        column="sign_qty"         />
+        <result property="companyPodNo"   column="company_pod_no"   />
+        <result property="submitTime"     column="submit_time"      />
+        <result property="auditStatus"    column="audit_status"     />
+        <result property="auditRemark"    column="audit_remark"     />
+        <result property="auditBy"        column="audit_by"         />
+        <result property="auditTime"      column="audit_time"       />
+        <result property="delFlag"        column="del_flag"         />
+        <result property="createBy"       column="create_by"        />
+        <result property="createTime"     column="create_time"      />
+        <result property="updateBy"       column="update_by"        />
+        <result property="updateTime"     column="update_time"      />
+        <result property="remark"         column="remark"           />
+        <result property="carrierName"    column="carrier_name"     />
+        <result property="plateNo"        column="plate_no"         />
+        <result property="driverName"     column="driver_name"      />
+        <result property="transportType"  column="transport_type"   />
+        <result property="shipmentStatus" column="shipment_status"  />
+        <result property="customerName"   column="customer_name"    />
+    </resultMap>
+
+    <sql id="selectPodVo">
+        select p.pod_id, p.shipment_id, p.shipment_no, p.sign_photo, p.reweight_photo, p.sign_qty, p.company_pod_no,
+               p.submit_time, p.audit_status, p.audit_remark, p.audit_by, p.audit_time, p.del_flag,
+               p.create_by, p.create_time, p.update_by, p.update_time, p.remark,
+               c.carrier_name as carrier_name, s.plate_no, s.driver_name, s.transport_type, s.status as shipment_status,
+               (select group_concat(distinct o.customer_name separator '、')
+                  from tms_shipment_load l
+                  left join tms_order o on o.order_id = l.order_id
+                 where l.shipment_id = p.shipment_id) as customer_name
+        from tms_pod_record p
+        left join tms_shipment s on s.shipment_id = p.shipment_id
+        left join tms_carrier c on c.carrier_id = s.carrier_id
+    </sql>
+
+    <select id="selectPodList" parameterType="TmsPodRecord" resultMap="TmsPodRecordResult">
+        <include refid="selectPodVo"/>
+        <where>
+            p.del_flag = '0'
+            <if test="shipmentNo != null and shipmentNo != ''"> and p.shipment_no like concat('%', #{shipmentNo}, '%')</if>
+            <if test="auditStatus != null and auditStatus != ''"> and p.audit_status = #{auditStatus}</if>
+            <if test="carrierName != null and carrierName != ''"> and c.carrier_name like concat('%', #{carrierName}, '%')</if>
+            <if test="plateNo != null and plateNo != ''"> and s.plate_no like concat('%', #{plateNo}, '%')</if>
+        </where>
+        order by p.audit_status asc, p.pod_id desc
+    </select>
+
+    <select id="selectPodById" parameterType="Long" resultMap="TmsPodRecordResult">
+        <include refid="selectPodVo"/>
+        where p.pod_id = #{podId}
+    </select>
+
+    <select id="selectPodByShipmentId" parameterType="Long" resultMap="TmsPodRecordResult">
+        <include refid="selectPodVo"/>
+        where p.shipment_id = #{shipmentId} and p.del_flag = '0' limit 1
+    </select>
+
+    <insert id="insertPod" parameterType="TmsPodRecord" useGeneratedKeys="true" keyProperty="podId">
+        insert into tms_pod_record (
+            <if test="shipmentId != null">shipment_id,</if>
+            <if test="shipmentNo != null">shipment_no,</if>
+            <if test="signPhoto != null">sign_photo,</if>
+            <if test="reweightPhoto != null">reweight_photo,</if>
+            <if test="signQty != null">sign_qty,</if>
+            <if test="companyPodNo != null">company_pod_no,</if>
+            <if test="submitTime != null">submit_time,</if>
+            <if test="auditStatus != null">audit_status,</if>
+            <if test="remark != null">remark,</if>
+            create_by, create_time
+        )values(
+            <if test="shipmentId != null">#{shipmentId},</if>
+            <if test="shipmentNo != null">#{shipmentNo},</if>
+            <if test="signPhoto != null">#{signPhoto},</if>
+            <if test="reweightPhoto != null">#{reweightPhoto},</if>
+            <if test="signQty != null">#{signQty},</if>
+            <if test="companyPodNo != null">#{companyPodNo},</if>
+            <if test="submitTime != null">#{submitTime},</if>
+            <if test="auditStatus != null">#{auditStatus},</if>
+            <if test="remark != null">#{remark},</if>
+            #{createBy}, sysdate()
+        )
+    </insert>
+
+    <!-- 说明：原"按 pod_id 无脑覆盖"的 updatePod 已删除，驳回后重提统一走下面的 resubmitRejected。 -->
+
+
+    <!-- 回单审核：只有待审核(0)的记录能被改写，返回 0 表示已被他人审核（并发通过/驳回互斥） -->
+    <update id="auditIfPending">
+        update tms_pod_record
+        set audit_status = #{auditStatus}, audit_remark = #{auditRemark},
+            audit_by = #{auditBy}, audit_time = sysdate(),
+            update_by = #{auditBy}, update_time = sysdate()
+        where pod_id = #{podId} and audit_status = '0' and del_flag = '0'
+    </update>
+
+    <update id="deletePodByIds" parameterType="Long">
+        update tms_pod_record set del_flag = '2', update_time = sysdate() where pod_id in
+        <foreach collection="array" item="podId" open="(" separator="," close=")">
+            #{podId}
+        </foreach>
+    </update>
+
+    <!--
+        未审核回单允许被驳回重提，因此这里不再提供"按 pod_id 无脑覆盖"的 updatePod。
+        驳回后重新提交必须走下面的 resubmitRejected：带 audit_status = '2' 前置条件，
+        与审核方向（auditIfPending 要求 '0'）互斥——并发时只有一个方向能落库，
+        不会把"已审核通过"的回单写回待审核并清空审核痕迹。
+    -->
+    <update id="resubmitRejected">
+        update tms_pod_record
+        set sign_photo = #{signPhoto},
+            reweight_photo = #{reweightPhoto},
+            sign_qty = #{signQty},
+            <if test="companyPodNo != null">company_pod_no = #{companyPodNo},</if>
+            submit_time = sysdate(),
+            audit_status = '0',
+            audit_by = null,
+            audit_time = null,
+            audit_remark = null,
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where pod_id = #{podId} and audit_status = '2' and del_flag = '0'
+    </update>
+</mapper>

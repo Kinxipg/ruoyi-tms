@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tms.mapper.TmsAssistantLookupMapper">
+
+    <!--
+        FR13 数据源字段检索（白名单）。每个 provider 的 SQL 都是静态的；
+        keyword 由 Service 层转义过 LIKE 通配符（\ % _），此处只用 #{} 参数绑定，绝不拼接 ${}。
+        value / label / extra1 / extra2 的别名在 Service 层组装成 LookupOption 的 JSON 结构。
+    -->
+    <select id="lookup" parameterType="map" resultType="java.util.LinkedHashMap">
+        <choose>
+            <when test="provider == 'carrier'">
+                SELECT carrier_id AS `value`, carrier_name AS `label`, carrier_code AS extra1, contact_person AS extra2
+                FROM tms_carrier
+                WHERE del_flag = '0'
+                <if test="keyword != null and keyword != ''">
+                    AND (carrier_name LIKE CONCAT('%', #{keyword}, '%') OR carrier_code LIKE CONCAT('%', #{keyword}, '%') OR contact_person LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY carrier_name
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'vehicle'">
+                SELECT vehicle_id AS `value`, plate_no AS `label`, vehicle_type AS extra1, owner_name AS extra2
+                FROM tms_vehicle
+                WHERE del_flag = '0'
+                <if test="parentValue != null and parentValue != ''">
+                    AND carrier_id = #{parentValue}
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    AND (plate_no LIKE CONCAT('%', #{keyword}, '%') OR vehicle_type LIKE CONCAT('%', #{keyword}, '%') OR owner_name LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY plate_no
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'driver'">
+                SELECT driver_id AS `value`, driver_name AS `label`, phone AS extra1
+                FROM tms_driver
+                WHERE del_flag = '0'
+                <if test="parentValue != null and parentValue != ''">
+                    AND carrier_id = #{parentValue}
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    AND (driver_name LIKE CONCAT('%', #{keyword}, '%') OR phone LIKE CONCAT('%', #{keyword}, '%') OR license_no LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY driver_name
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'order'">
+                SELECT order_id AS `value`, order_no AS `label`, customer_name AS extra1
+                FROM tms_order
+                WHERE del_flag = '0'
+                <if test="keyword != null and keyword != ''">
+                    AND (order_no LIKE CONCAT('%', #{keyword}, '%') OR customer_name LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY order_no
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'shipment'">
+                SELECT shipment_id AS `value`, shipment_no AS `label`, driver_name AS extra1, plate_no AS extra2
+                FROM tms_shipment
+                WHERE del_flag = '0'
+                <if test="keyword != null and keyword != ''">
+                    AND (shipment_no LIKE CONCAT('%', #{keyword}, '%') OR driver_name LIKE CONCAT('%', #{keyword}, '%') OR plate_no LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY shipment_no
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'dept'">
+                SELECT dept_id AS `value`, dept_name AS `label`
+                FROM sys_dept
+                WHERE del_flag = '0'
+                <if test="parentValue != null and parentValue != ''">
+                    AND parent_id = #{parentValue}
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    AND dept_name LIKE CONCAT('%', #{keyword}, '%')
+                </if>
+                ORDER BY dept_name
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'post'">
+                SELECT post_id AS `value`, post_name AS `label`, post_code AS extra1
+                FROM sys_post
+                WHERE status = '0'
+                <if test="keyword != null and keyword != ''">
+                    AND (post_name LIKE CONCAT('%', #{keyword}, '%') OR post_code LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY post_name
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'user'">
+                SELECT user_id AS `value`, nick_name AS `label`, user_name AS extra1
+                FROM sys_user
+                WHERE del_flag = '0' AND status = '0'
+                <if test="keyword != null and keyword != ''">
+                    AND (nick_name LIKE CONCAT('%', #{keyword}, '%') OR user_name LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY nick_name
+                LIMIT #{limit}
+            </when>
+            <when test="provider == 'dict'">
+                SELECT dict_value AS `value`, dict_label AS `label`
+                FROM sys_dict_data
+                WHERE status = '0' AND dict_type = #{scope}
+                <if test="keyword != null and keyword != ''">
+                    AND (dict_label LIKE CONCAT('%', #{keyword}, '%') OR dict_value LIKE CONCAT('%', #{keyword}, '%'))
+                </if>
+                ORDER BY dict_sort
+                LIMIT #{limit}
+            </when>
+            <otherwise>
+                SELECT NULL AS `value`, NULL AS `label` FROM DUAL WHERE 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+</mapper>

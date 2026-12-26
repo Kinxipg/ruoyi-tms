@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>ruoyi</artifactId>
+        <groupId>com.ruoyi</groupId>
+        <version>3.9.0</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>ruoyi-tms</artifactId>
+
+    <description>
+        TMS 运输管理业务模块（承运商 / 司机 / 车辆 / 订单 / 运单 / 磅单 + 承运商端鉴权）
+    </description>
+
+    <dependencies>
+
+        <!-- 框架核心：提供 Spring Security(@PreAuthorize)、JwtAuthenticationTokenFilter 等 -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-framework</artifactId>
+        </dependency>
+
+        <!-- Lombok：仅本业务模块使用，用于消除 8 个实体的样板 getter/setter，编译期生效、运行时不依赖 -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.36</version>
+            <scope>provided</scope>
+        </dependency>
+
+    </dependencies>
+
+</project>

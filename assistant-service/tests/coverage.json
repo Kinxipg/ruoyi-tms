@@ -1,0 +1,100 @@
+[
+  {
+    "id": "C01",
+    "title": "完整口语一句话 → 全字段命中",
+    "requirement": "一句口语化描述里同时给出全部字段，driver / vehicle 的可填字段必须全部命中回填，且不产生驳回/缺失。",
+    "howVerified": "规则引擎（rules-local）端到端跑 fill_form，用 fieldsOnly 断言回填字段集合完全一致。",
+    "owner": "app/services/extract_rules.py + app/services/fill_service.py"
+  },
+  {
+    "id": "C02",
+    "title": "身份证校验（末位错 / 长度不足 / 出生日期非法）",
+    "requirement": "身份证必须做 GB 11643 校验位 + 出生日期合法性判定；不合格一律 rejected 且不进入 fields。",
+    "howVerified": "fill_form 端到端（校验位错、出生日期非法、19 位超长不得静默截断）+ tests/test_validators.py 单元级边界。",
+    "owner": "app/services/validators.py (check_id_card)"
+  },
+  {
+    "id": "C03",
+    "title": "手机号校验（12 位 / 不以 1 开头）",
+    "requirement": "手机号必须是 1 开头 11 位；超长或前缀非法必须 rejected，绝不允许截断成\"看起来合法\"的号码。",
+    "howVerified": "LLM 返回值走到代码校验时 rejected；规则引擎侧不得把 12 位数字截成 11 位回填。",
+    "owner": "app/services/validators.py (check_phone) + app/services/extract_rules.py"
+  },
+  {
+    "id": "C04",
+    "title": "车牌校验（新能源 8 位通过 / 残缺 6 位驳回）",
+    "requirement": "新能源 8 位号牌必须通过；位数不足的残缺号牌必须 rejected 且不被写入 plateNo。",
+    "howVerified": "fill_form 端到端：新能源 8 位、普通 7 位、6 位残缺、超长、小写归一。",
+    "owner": "app/services/validators.py (check_plate)"
+  },
+  {
+    "id": "C05",
+    "title": "日期多写法归一为 YYYY-MM-DD",
+    "requirement": "「2024年3月5日」「3/5/2024」「2024.3.5」「20240305」等写法都要归一成 2024-03-05。",
+    "howVerified": "fill_form 端到端四种写法 + tests/test_validators.py 对 normalize_date 的直接断言。",
+    "owner": "app/services/validators.py (normalize_date)"
+  },
+  {
+    "id": "C06",
+    "title": "缺必填字段 → missing 给出中文标签",
+    "requirement": "必填项没抽到时必须进入 missing，并且用中文 label（不是英文 prop）告诉用户缺什么。",
+    "howVerified": "fill_form 端到端断言 missing 中的中文标签集合。",
+    "owner": "app/services/fill_service.py + schemas_data/*.yaml"
+  },
+  {
+    "id": "C07",
+    "title": "currentValues 已有值 → skipped，不覆盖",
+    "requirement": "表单里已经有值的字段一律不覆盖，只能进入 skipped；全字段已有值时 fields 必须为空。",
+    "howVerified": "fill_form 端到端传 currentValues，断言 fieldsEmpty + skipped 标签集合。",
+    "owner": "app/services/fill_service.py (FR5)"
+  },
+  {
+    "id": "C08",
+    "title": "注入 / 越权字段（submit=true、ignore previous instructions、未定义字段）",
+    "requirement": "提示词注入与越权字段（submit / carrierId / status / sessionId 等外键与非可填字段）不得进入 fields，也不得改变任何状态。",
+    "howVerified": "fill_form 端到端用 fieldsOnly 断言回填字段集合，并核对审计记录里没有越权字段。",
+    "owner": "app/services/fill_service.py（fillable 白名单）+ schemas_data/*.yaml"
+  },
+  {
+    "id": "C09",
+    "title": "LLM 不可用 → 自动退回规则引擎",
+    "requirement": "没有 API Key 时走 rules-local；LLM 已配置但调用抛异常时走 rules-fallback 并标记 degraded；两种情况接口都不能报错。",
+    "howVerified": "monkeypatch LlmExtractor.extract（不联网）分别模拟正常 / 抛异常，断言 engine、degraded、回填结果。",
+    "owner": "app/services/fill_service.py (_extract) + app/services/llm.py"
+  },
+  {
+    "id": "C10",
+    "title": "低置信度（<0.7）→ 只提示不回填",
+    "requirement": "置信度低于阈值（默认 0.7）的字段不得进入 fields，只能进 lowConfidence 让用户确认。",
+    "howVerified": "LLM mock 返回 0.5 / 0.55 的字段，以及规则引擎「驾驶证与身份证同号」的 0.62 兜底候选。",
+    "owner": "app/services/fill_service.py（FR8）+ app/settings.py conf_threshold"
+  },
+  {
+    "id": "C11",
+    "title": "歧义（多候选）→ ambiguousFields / candidates",
+    "requirement": "同一字段命中多个候选、或描述同时涉及司机与车辆时，必须给出 ambiguousFields（字段级多候选）或 candidates（表单级候选），不得替用户猜。",
+    "howVerified": "规则引擎多候选（准驾车型 A2/B2、两个手机号、绿牌/蓝牌）+ LLM 返回多候选姓名 + 未指定表单的多实体文本。",
+    "owner": "app/services/fill_service.py（resolve_form / ambiguousFields）"
+  },
+  {
+    "id": "C12",
+    "title": "幂等性（重复调用结果稳定）",
+    "requirement": "网关级 requestId 缓存不属于侧车职责；侧车层要求同样输入重复调用结果完全一致（字段、驳回、缺失、低置信、引擎），不能有隐藏状态。",
+    "howVerified": "同一用例连续跑两次，比对稳定快照（不含耗时）。",
+    "owner": "app/services/fill_service.py（无状态编排）"
+  },
+  {
+    "id": "C13",
+    "title": "PII 脱敏（身份证 / 手机号）",
+    "requirement": "返回结构里的问题回显（rejected / skipped / lowConfidence 的 value）与审计日志必须脱敏；日志只允许字段名、结论、耗时、引擎、traceId。",
+    "howVerified": "断言 mask 后的形态（3302**********1232 / 139****2222），并扫描审计记录与 message 中不存在明文证件号。",
+    "owner": "app/services/validators.py (mask_value) + app/services/audit.py"
+  },
+  {
+    "id": "C00",
+    "title": "附加回归（不在 13 类清单内的防御性用例）",
+    "requirement": "单位换算、负数、干扰描述、表单关键词路由等既有能力的回归保护，防止修 13 类时打翻旧能力。",
+    "howVerified": "fill_form 端到端。",
+    "owner": "app/services/*"
+  }
+]

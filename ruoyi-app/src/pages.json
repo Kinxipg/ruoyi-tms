@@ -1,0 +1,153 @@
+{
+  "pages": [
+    {
+      "path": "pages/index",
+      "style": {
+        "navigationBarTitleText": "首页"
+      }
+    },
+    {
+      "path": "pages/work/index",
+      "style": {
+        "navigationBarTitleText": "工作台"
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/login",
+      "style": {
+        "navigationBarTitleText": "承运商登录",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/tms/shipment/list",
+      "style": {
+        "navigationBarTitleText": "我的运单",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/tms/shipment/detail",
+      "style": {
+        "navigationBarTitleText": "运单详情"
+      }
+    },
+    {
+      "path": "pages/tms/shipment/assign",
+      "style": {
+        "navigationBarTitleText": "派车信息录入"
+      }
+    },
+    {
+      "path": "pages/tms/shipment/pickup",
+      "style": {
+        "navigationBarTitleText": "提货确认"
+      }
+    },
+    {
+      "path": "pages/tms/shipment/pod",
+      "style": {
+        "navigationBarTitleText": "签收回单上传"
+      }
+    },
+    {
+      "path": "pages/tms/driver/list",
+      "style": {
+        "navigationBarTitleText": "驾驶员管理",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/tms/driver/form",
+      "style": {
+        "navigationBarTitleText": "驾驶员信息"
+      }
+    },
+    {
+      "path": "pages/tms/vehicle/list",
+      "style": {
+        "navigationBarTitleText": "车辆管理",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "dark"
+      }
+    },
+    {
+      "path": "pages/tms/vehicle/form",
+      "style": {
+        "navigationBarTitleText": "车辆信息"
+      }
+    },
+    {
+      "path": "pages/mine/profile",
+      "style": { "navigationBarTitleText": "编辑资料" }
+    },
+    {
+      "path": "pages/mine/profileInfo",
+      "style": { "navigationBarTitleText": "个人信息" }
+    },
+    {
+      "path": "pages/mine/pwd",
+      "style": { "navigationBarTitleText": "修改密码" }
+    },
+    {
+      "path": "pages/mine/faq",
+      "style": { "navigationBarTitleText": "常见问题" }
+    },
+    {
+      "path": "pages/mine/about",
+      "style": { "navigationBarTitleText": "关于我们" }
+    },
+    {
+      "path": "pages/mine/settings",
+      "style": { "navigationBarTitleText": "应用设置" }
+    },
+    {
+      "path": "pages/common/webview/index",
+      "style": { "navigationBarTitleText": "浏览" }
+    },
+    {
+      "path": "pages/common/textview/index",
+      "style": { "navigationBarTitleText": "文本" }
+    }
+  ],
+  "tabBar": {
+    "color": "#7c8ca4",
+    "selectedColor": "#2f63d9",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index",
+        "iconPath": "static/images/tabbar/home.png",
+        "selectedIconPath": "static/images/tabbar/home_.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/work/index",
+        "iconPath": "static/images/tabbar/work.png",
+        "selectedIconPath": "static/images/tabbar/work_.png",
+        "text": "工作台"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "iconPath": "static/images/tabbar/mine.png",
+        "selectedIconPath": "static/images/tabbar/mine_.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "TMS 运输管理平台",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#f1f5fa"
+  }
+}

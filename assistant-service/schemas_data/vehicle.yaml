@@ -1,0 +1,75 @@
+# 车辆档案表单 schema（管理端 tms/vehicle 新增/编辑弹窗）
+formKey: vehicle
+title: 车辆信息
+routePath: /tms/vehicle
+keywords:
+  - 车辆
+  - 车牌
+  - 号牌
+  - 载重
+  - 车型
+  - 货车
+  - 牵引车
+  - 行驶证
+  - 道路运输证
+fields:
+  - prop: carrierId
+    label: 承运商
+    type: select
+    required: true
+    fillable: false
+    hint: 归属承运商，由页面上下文决定，AI 不回填外键
+
+  - prop: plateNo
+    label: 车牌号
+    type: plate
+    required: true
+    hint: 普通 7 位或新能源 8 位车牌
+
+  - prop: plateType
+    label: 号牌类型
+    type: select
+    enum: [蓝牌, 黄牌, 新能源, 挂车]
+    hint: 蓝牌/黄牌/新能源/挂车，可留空由系统按车牌判定
+
+  - prop: vehicleType
+    label: 车型
+    type: text
+    required: true
+    hint: 如 重型半挂牵引车 / 重型厢式货车 / 中型普通货车
+    maxLen: 40
+
+  - prop: lengthM
+    label: 车长(米)
+    type: number
+    hint: 车厢长度，单位米
+
+  - prop: loadTon
+    label: 载重(吨)
+    type: number
+    required: true
+    hint: 核定载质量，单位吨
+
+  - prop: ownerName
+    label: 车主
+    type: text
+    hint: 车辆所有人，个人或单位名称
+    maxLen: 60
+
+  - prop: roadTransportNo
+    label: 道路运输证号
+    type: text
+    hint: 交运管编号
+    maxLen: 40
+
+  - prop: insuranceExpire
+    label: 保险到期
+    type: date
+    hint: 保险到期日期，归一化为 YYYY-MM-DD
+
+  - prop: status
+    label: 状态
+    type: select
+    fillable: false
+    enum: ["0", "1"]
+    hint: 0 正常 / 1 停用
