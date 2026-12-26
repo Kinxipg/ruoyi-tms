@@ -36,8 +36,8 @@ jobs:
           ASSISTANT_DB_ENABLED: '0'
           ASSISTANT_OBSERVE_EXPORT: '0'
         run: |
-          pytest tests -q --ignore=tests/test_stage2_agent.py -x
-          pytest tests/test_stage2_agent.py -q -k "not mcp_http_requires_api_key" -x
+          python -m pytest tests -q --ignore=tests/test_stage2_agent.py -x
+          python -m pytest tests/test_stage2_agent.py -q -k "not mcp_http_requires_api_key" -x
       - name: Run deterministic schema & extraction eval gate (offline)
         env:
           ASSISTANT_STATE_BACKEND: sqlite
